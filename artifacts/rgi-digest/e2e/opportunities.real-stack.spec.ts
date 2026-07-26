@@ -219,6 +219,19 @@ test("an allowlisted editor completes the real Firestore-backed selection workfl
     }),
   ).toHaveCount(0);
 
+  await page.goto("/");
+  await expect(page.getByTestId("editor-auth-signed-in")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Overview" }),
+  ).toBeVisible();
+  await expect(page.getByTestId("overview-window-summary")).toContainText(
+    "3",
+  );
+  await expect(
+    page.getByText("Leadership systems face a new test", { exact: true }),
+  ).toBeVisible();
+  await page.getByTestId("overview-review-opportunities").click();
+
   await page
     .getByRole("link", { name: /Open opportunity/ })
     .first()

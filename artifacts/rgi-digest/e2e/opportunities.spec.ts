@@ -189,7 +189,10 @@ function opportunity(id: string, position: number, fallback = false) {
       maximumPerPrimaryTopic: 3,
       selectionAlgorithmVersion: "rgi-shortlist-diversity-v1",
     },
-    professorMatches: matches,
+    professorMatches:
+      position === 2
+        ? [{ ...matches[1], rank: 1, totalFitScore: 69.999 }]
+        : matches,
     selectedProfessor: null,
     selectionHistory: [],
     workflowState: "shortlisted",
@@ -221,18 +224,29 @@ async function mockApi(
     | "no-window"
     | "empty"
     | "unauthorized"
+    | "forbidden"
     | "reads-disabled"
+    | "error-once"
+    | "slow"
     | "profile-conflict" = "normal",
 ) {
   let currentOpportunity = structuredClone(opportunities[0]);
+  let currentWindowRequests = 0;
   await page.route("**/api/**", async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
     if (path === "/api/health")
-      return fulfillJson(route, { status: "ok", runtime: {} });
+      return fulfillJson(route, {
+        status: "ok",
+        database: "firestore",
+        runtime: { firestoreProjectId: "demo-rgi-browser" },
+      });
     if (path === "/api/scrape/status")
       return fulfillJson(route, { isRunning: false });
     if (path === "/api/digest") return fulfillJson(route, []);
+    if (path === "/api/dashboard/summary") return fulfillJson(route, {});
+    if (path === "/api/articles") return fulfillJson(route, []);
+    if (path === "/api/sources") return fulfillJson(route, []);
     if (
       mode === "unauthorized" &&
       path.startsWith("/api/opportunity-windows")
@@ -246,6 +260,24 @@ async function mockApi(
     if (path === "/api/opportunity-windows/config")
       return fulfillJson(route, { readsEnabled: true, writesEnabled: true });
     if (path === "/api/opportunity-windows/current") {
+      currentWindowRequests += 1;
+      if (mode === "slow")
+        await new Promise((resolve) => setTimeout(resolve, 700));
+      if (mode === "error-once" && currentWindowRequests === 1)
+        return fulfillJson(
+          route,
+          { error: "Temporary upstream failure", code: "UPSTREAM_ERROR" },
+          500,
+        );
+      if (mode === "forbidden")
+        return fulfillJson(
+          route,
+          {
+            error: "Authenticated editor access is required",
+            code: "INTERNAL_EDITOR_FORBIDDEN",
+          },
+          403,
+        );
       if (mode === "reads-disabled")
         return fulfillJson(
           route,
@@ -348,6 +380,212 @@ async function mockApi(
     return fulfillJson(route, {});
   });
 }
+
+test("Overview presents the frozen shortlist without changing its order", async ({
+  page,
+}) => {
+  await mockApi(page);
+  await page.goto("/");
+
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  await expect(page.getByTestId("overview-window-summary")).toContainText(
+    "2",
+  );
+  await expect(page.getByTestId("overview-window-summary")).toContainText(
+    "Partial qualifying list",
+  );
+  await expect(page.getByTestId("overview-partial-shortlist")).toContainText(
+    "not padded to 15",
+  );
+  await expect(
+    page.locator('[data-testid^="overview-opportunity-"] h3'),
+  ).toHaveText([
+    "Leadership systems face a new test",
+    "Universities rethink executive education",
+  ]);
+  await expect(
+    page.getByTestId("overview-opportunity-opp_browser_01"),
+  ).toContainText("84");
+  await expect(
+    page.getByTestId("overview-opportunity-opp_browser_01"),
+  ).toContainText("Leading match: Professor Alpha");
+  await expect(
+    page.getByTestId("overview-opportunity-opp_browser_02"),
+  ).toContainText("69.99 professor fit");
+  await expect(
+    page.getByTestId("overview-opportunity-opp_browser_02"),
+  ).not.toContainText("70 professor fit");
+  await expect(
+    page.getByText("Awaiting professor selection").first(),
+  ).toBeVisible();
+  await expect(page.getByText("Completed selections").first()).toBeVisible();
+  await expect(page.getByText("Draft queue", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Publication queue", { exact: true })).toHaveCount(
+    0,
+  );
+
+  await page.getByTestId("overview-review-opportunities").click();
+  await expect(page).toHaveURL(/\/opportunities$/);
+  await expect(
+    page.getByRole("heading", { name: "Daily Story Opportunities" }),
+  ).toBeVisible();
+});
+
+test("Overview distinguishes loading, no-window, empty, partial, forbidden, and recoverable error states", async ({
+  page,
+}) => {
+  await mockApi(page, "slow");
+  await page.goto("/");
+  await expect(page.getByTestId("overview-loading")).toBeVisible();
+  await expect(page.getByTestId("overview-window-summary")).toBeVisible();
+
+  await page.unrouteAll();
+  await mockApi(page, "no-window");
+  await page.reload();
+  await expect(page.getByTestId("overview-no-window")).toContainText(
+    "No current opportunity window",
+  );
+
+  await page.unrouteAll();
+  await mockApi(page, "empty");
+  await page.reload();
+  await expect(page.getByTestId("overview-window-summary")).toBeVisible();
+  await expect(page.getByTestId("overview-empty-window")).toContainText(
+    "no qualifying Story Opportunities",
+  );
+
+  await page.unrouteAll();
+  await mockApi(page, "normal");
+  await page.reload();
+  await expect(page.getByTestId("overview-partial-shortlist")).toBeVisible();
+
+  await page.unrouteAll();
+  await mockApi(page, "unauthorized");
+  await page.reload();
+  await expect(page.getByTestId("overview-error")).toContainText(
+    "Editor sign-in required",
+  );
+
+  await page.unrouteAll();
+  await mockApi(page, "forbidden");
+  await page.reload();
+  await expect(page.getByTestId("overview-error")).toContainText(
+    "Editor access is required",
+  );
+  await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(0);
+
+  await page.unrouteAll();
+  await mockApi(page, "error-once");
+  await page.reload();
+  await expect(page.getByTestId("overview-error")).toContainText(
+    "Overview is temporarily unavailable",
+  );
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByTestId("overview-window-summary")).toBeVisible();
+});
+
+test("primary navigation contains Milestone 1 and preserves legacy routes", async ({
+  page,
+}) => {
+  await mockApi(page);
+  await page.goto("/");
+
+  const primary = page.getByTestId("primary-navigation-desktop");
+  await expect(primary.getByRole("link")).toHaveText([
+    "Overview",
+    "Opportunities",
+    "Professor Library",
+    "Sources",
+    "Settings",
+  ]);
+  await expect(page.getByTestId("nav-overview")).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(
+    page.getByTestId("legacy-newsletter-toggle-desktop"),
+  ).toHaveAttribute("aria-expanded", "false");
+  await expect(primary.getByText("About RGI", { exact: true })).toHaveCount(0);
+  await expect(page.getByTestId("btn-trigger-scrape")).toHaveCount(0);
+
+  await page.goto("/opportunities/opp_browser_01");
+  await expect(page.getByTestId("nav-opportunities")).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+
+  await page.goto("/legacy/dashboard");
+  await expect(
+    page.getByRole("heading", { name: "Live News Dashboard" }),
+  ).toBeVisible();
+  await expect(
+    page.getByTestId("legacy-newsletter-toggle-desktop"),
+  ).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByTestId("nav-live-news-dashboard")).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+
+  await page.goto("/published");
+  await expect(
+    page.getByRole("heading", { name: "Approved Archive" }),
+  ).toBeVisible();
+  await expect(page.getByTestId("nav-approved-archive")).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+
+  await page.goto("/about");
+  await expect(
+    page.getByRole("heading", { name: "About This System" }),
+  ).toBeVisible();
+  await expect(primary.getByText("About RGI", { exact: true })).toHaveCount(0);
+
+  await page.goto("/sources");
+  await expect(page.getByTestId("btn-trigger-scrape")).toHaveCount(1);
+  await expect(page.getByTestId("source-operations-panel")).toContainText(
+    "Firebase project: demo-rgi-browser",
+  );
+  await expect(primary.getByText("Scrape Now", { exact: true })).toHaveCount(0);
+});
+
+test("mobile drawer uses the same navigation, expands legacy routes, and closes after navigation", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockApi(page);
+  await page.goto("/");
+
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  const drawer = page.getByTestId("mobile-navigation-drawer");
+  await expect(drawer).toBeVisible();
+  await expect(
+    page.getByTestId("legacy-newsletter-toggle-mobile"),
+  ).toHaveAttribute("aria-expanded", "false");
+  await page.getByTestId("legacy-newsletter-toggle-mobile").press("Enter");
+  await expect(
+    page.getByTestId("legacy-newsletter-navigation-mobile"),
+  ).toContainText("Approved Archive");
+  await expect(
+    page.getByTestId("legacy-newsletter-navigation-mobile"),
+  ).toContainText("Generate Brief");
+  await expect(drawer.getByText("About RGI", { exact: true })).toHaveCount(0);
+  await expect(drawer.getByText("Scrape Now", { exact: true })).toHaveCount(0);
+
+  await page.getByTestId("review-opportunities-mobile").click();
+  await expect(page).toHaveURL(/\/opportunities$/);
+  await expect(drawer).not.toBeVisible();
+
+  await page.goto("/feed");
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  await expect(
+    page.getByTestId("legacy-newsletter-toggle-mobile"),
+  ).toHaveAttribute("aria-expanded", "true");
+  await expect(drawer.getByTestId("nav-intelligence-feed")).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+});
 
 test("editor reviews a frozen shortlist and completes a manual professor selection", async ({
   page,

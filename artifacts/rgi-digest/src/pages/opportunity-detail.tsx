@@ -227,7 +227,7 @@ export default function OpportunityDetail() {
         onClick={() => navigate("/opportunities")}
       >
         <ArrowLeft className="mr-2 h-4 w-4" />
-        Back to Daily Opportunities
+        Back to Opportunities
       </Button>
 
       <Card>

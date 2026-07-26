@@ -231,7 +231,7 @@ function DigestCard({ article }: { article: DigestArticle }) {
       {
         onSuccess: () => {
           invalidate();
-          toast({ title: "Article approved", description: "The article has been published to the archive." });
+          toast({ title: "Legacy Digest approved", description: "The entry has moved to the Approved Archive." });
         },
         onError: () => {
           toast({ title: "Approval failed", description: "Could not approve the article. Please try again.", variant: "destructive" });
@@ -246,7 +246,7 @@ function DigestCard({ article }: { article: DigestArticle }) {
       {
         onSuccess: () => {
           invalidate();
-          toast({ title: "Article rejected", description: "The article has been moved to Rejected." });
+          toast({ title: "Legacy Digest rejected", description: "The entry has moved to Rejected." });
         },
         onError: () => {
           toast({ title: "Rejection failed", description: "Could not reject the article.", variant: "destructive" });
@@ -261,7 +261,7 @@ function DigestCard({ article }: { article: DigestArticle }) {
       {
         onSuccess: () => {
           invalidate();
-          toast({ title: "Article regenerated", description: "Claude has written a new version of this article." });
+          toast({ title: "Legacy Digest regenerated", description: "Claude has written a new version of this legacy entry." });
         },
         onError: () => {
           toast({ title: "Regeneration failed", description: "Could not regenerate the article. Please try again.", variant: "destructive" });
@@ -358,7 +358,7 @@ function DigestCard({ article }: { article: DigestArticle }) {
                 )}
 
                 <div>
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">Article text</p>
+                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2">Legacy Digest text</p>
                   <SelectionRegenerateTextarea
                     value={editedKeyTakeaways}
                     onChange={setEditedKeyTakeaways}
@@ -479,7 +479,7 @@ export default function Review() {
       <div>
         <h1 className="text-3xl font-serif tracking-tight text-foreground">Pending Review</h1>
         <p className="text-muted-foreground mt-1">
-          Approve, edit, or reject AI-written digest entries before publication.
+          Approve, edit, or reject AI-written Legacy Digest entries before they enter the Approved Archive.
         </p>
       </div>
 
@@ -500,7 +500,7 @@ export default function Review() {
       ) : safeArticles.length === 0 ? (
         <div className="py-24 text-center text-muted-foreground">
           <p className="text-lg font-medium">No items pending review</p>
-          <p className="text-sm mt-1">Select articles from Today's Topics and generate digest entries to begin.</p>
+          <p className="text-sm mt-1">Select source articles from the Topic Explorer and generate Legacy Digest entries to begin.</p>
         </div>
       ) : (
         <div className="space-y-6">

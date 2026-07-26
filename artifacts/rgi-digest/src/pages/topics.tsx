@@ -508,7 +508,7 @@ export default function Topics() {
       {/* Header */}
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-serif tracking-tight text-foreground">Today's Topics</h1>
+          <h1 className="text-3xl font-serif tracking-tight text-foreground">Topic Explorer</h1>
           <p className="text-muted-foreground mt-1 text-sm">
             {topicIntelligence.length} active topic{topicIntelligence.length !== 1 ? "s" : ""}
             {" "}across {totalArticles} high-relevance source{totalArticles !== 1 ? "s" : ""}
@@ -545,7 +545,7 @@ export default function Topics() {
       {topicIntelligence.length === 0 ? (
         <div className="py-16 text-center text-muted-foreground">
           <p className="text-base font-medium mb-1">No topic data yet</p>
-          <p className="text-sm">Run a scrape from the Dashboard to populate today's intelligence.</p>
+          <p className="text-sm">Use Scrape Now in Sources to populate the Topic Explorer.</p>
         </div>
       ) : (
         <>

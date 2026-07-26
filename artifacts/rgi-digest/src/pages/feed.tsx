@@ -486,7 +486,7 @@ export default function Feed() {
           {safeArticles.length === 0 ? (
             <>
               <p className="text-base font-medium">No intelligence in the feed yet</p>
-              <p className="text-sm">Run a scrape from the Dashboard to populate today's articles across all sources.</p>
+              <p className="text-sm">Use Scrape Now in Sources to populate the Intelligence Feed across all configured sources.</p>
             </>
           ) : (
             <>

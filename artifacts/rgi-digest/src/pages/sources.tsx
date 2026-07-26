@@ -17,6 +17,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { asArray } from "@/lib/arrays";
 import { useToast } from "@/hooks/use-toast";
 import { Slider } from "@/components/ui/slider";
+import { SourceOperationsPanel } from "@/components/source-operations-panel";
 import { Plus, Pencil, Trash2, X, Check, Newspaper, Twitter, Linkedin, BookOpen, Building2, TrendingUp, Globe, Info, Loader2, Scale } from "lucide-react";
 
 type SourceWithWeight = Source & { weight?: number | null };
@@ -461,6 +462,8 @@ export default function Sources() {
           <Plus className="h-4 w-4 mr-2" /> Add Source
         </Button>
       </div>
+
+      <SourceOperationsPanel />
 
       {/* Credibility and weight legend */}
       <div className="rounded-xl border border-border bg-muted/20 p-4 space-y-3">

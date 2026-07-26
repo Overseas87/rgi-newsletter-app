@@ -208,7 +208,7 @@ function RejectedCard({ article }: { article: DigestArticle }) {
         onSuccess: () => {
           setViewOpen(false);
           invalidate();
-          toast({ title: "Restored to review", description: "Article moved back to Pending Review." });
+          toast({ title: "Restored to review", description: "Legacy Digest moved back to Pending Review." });
         },
         onError: () => toast({ title: "Restore failed", variant: "destructive" }),
       }
@@ -223,7 +223,7 @@ function RejectedCard({ article }: { article: DigestArticle }) {
           setConfirmDeleteOpen(false);
           setViewOpen(false);
           invalidate();
-          toast({ title: "Article deleted", description: "The article has been permanently removed." });
+          toast({ title: "Legacy Digest deleted", description: "The legacy entry has been permanently removed." });
         },
         onError: () => toast({ title: "Delete failed", variant: "destructive" }),
       }
@@ -320,7 +320,7 @@ function RejectedCard({ article }: { article: DigestArticle }) {
           {isEditing ? (
             <div className="space-y-3">
               <div>
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1.5">Article text</p>
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1.5">Legacy Digest text</p>
                 <Textarea
                   value={editedBody}
                   onChange={(e) => setEditedBody(e.target.value)}

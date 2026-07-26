@@ -19,7 +19,7 @@ const WORKFLOW_STEPS = [
   {
     num: "03",
     label: "Generate",
-    desc: "Editors use the Intelligence Feed and Today's Topics panels to select source material. The system then turns selected articles into concise RGI Strategic Judgment Essays built around timely signals, second-order consequences, misread risks, and an institutional judgment.",
+    desc: "Editors use the Intelligence Feed and Topic Explorer to select source material. The legacy workflow then turns selected source articles into RGI Strategic Judgment Essays and Legacy Digests built around timely signals, second-order consequences, misread risks, and an institutional judgment.",
     color: "border-amber-200 bg-amber-50 text-amber-700",
     numColor: "text-amber-300",
   },
@@ -33,7 +33,7 @@ const WORKFLOW_STEPS = [
   {
     num: "05",
     label: "Publish",
-    desc: "Approved articles enter the Published archive and can be distributed as a newsletter to subscribed recipients. The full editorial record — sources, scores, drafts, and decisions — is preserved for accountability and institutional memory.",
+    desc: "Approved Legacy Digests enter the Approved Archive and may be distributed through the legacy newsletter workflow. Approval records editorial acceptance; it does not by itself prove external publication. The full editorial record — sources, scores, drafts, and decisions — is preserved for accountability and institutional memory.",
     color: "border-emerald-200 bg-emerald-50 text-emerald-700",
     numColor: "text-emerald-300",
   },

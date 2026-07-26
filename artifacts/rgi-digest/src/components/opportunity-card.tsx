@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowRight, Clock3, GraduationCap } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { formatOpportunityScore } from "@/lib/opportunity-display";
 
 function easternTime(value: string): string {
   const date = new Date(value);
@@ -22,10 +23,6 @@ function stateLabel(state: StoryOpportunity["workflowState"]): string {
   if (state === "professor_selected") return "Professor selected";
   if (state === "closed") return "Closed";
   return "Shortlisted";
-}
-
-function scoreText(value: number): string {
-  return String(Math.floor(value * 100) / 100);
 }
 
 export function OpportunityCard({
@@ -81,7 +78,9 @@ export function OpportunityCard({
               data-testid={`rgi-relevance-${opportunity.id}`}
             >
               <p className="text-2xl font-semibold text-slate-900">
-                {scoreText(opportunity.normalizedRgiRelevanceScore)}
+                {formatOpportunityScore(
+                  opportunity.normalizedRgiRelevanceScore,
+                )}
               </p>
               <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
                 RGI relevance
@@ -89,7 +88,9 @@ export function OpportunityCard({
             </div>
             <div className="rounded-lg border bg-white px-4 py-3">
               <p className="text-2xl font-semibold text-slate-900">
-                {topMatches[0] ? scoreText(topMatches[0].totalFitScore) : "—"}
+                {topMatches[0]
+                  ? formatOpportunityScore(topMatches[0].totalFitScore)
+                  : "—"}
               </p>
               <p className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
                 Top professor fit
@@ -138,8 +139,9 @@ export function OpportunityCard({
                     key={match.professorId}
                     className="rounded-full border px-2 py-1"
                   >
-                    {match.professorName} · {scoreText(match.totalFitScore)} (
-                    {match.label})
+                    {match.professorName} ·{" "}
+                    {formatOpportunityScore(match.totalFitScore)} ({match.label}
+                    )
                   </span>
                 ))}
                 {!hasStrongMatch ? (

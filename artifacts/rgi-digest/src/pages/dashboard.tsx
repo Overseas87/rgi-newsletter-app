@@ -689,7 +689,7 @@ export default function Dashboard() {
       >
         <div>
           <h1 className="font-serif text-3xl font-bold text-foreground leading-tight">
-            Intelligence Dashboard
+            Live News Dashboard
           </h1>
           <p className="text-xs text-muted-foreground mt-1.5 uppercase tracking-wider">
             {scrapeStatus?.lastScrapeAt
