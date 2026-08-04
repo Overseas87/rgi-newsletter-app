@@ -1,4 +1,10 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
+import {
+  expect,
+  test,
+  type Locator,
+  type Page,
+  type Route,
+} from "@playwright/test";
 
 const calculatedAt = "2026-07-20T12:00:00.000Z";
 const windowSnapshot = {
@@ -215,6 +221,28 @@ async function fulfillJson(route: Route, value: unknown, status = 200) {
     contentType: "application/json",
     body: JSON.stringify(value),
   });
+}
+
+async function focusWithTab(
+  page: Page,
+  target: Locator,
+  maximumPresses = 30,
+) {
+  for (let press = 0; press < maximumPresses; press += 1) {
+    if (await target.evaluate((element) => element === document.activeElement))
+      return;
+    await page.keyboard.press("Tab");
+  }
+
+  await expect(target).toBeFocused();
+}
+
+async function expectFocusInside(container: Locator) {
+  await expect
+    .poll(() =>
+      container.evaluate((element) => element.contains(document.activeElement)),
+    )
+    .toBe(true);
 }
 
 async function mockApi(
@@ -585,6 +613,86 @@ test("mobile drawer uses the same navigation, expands legacy routes, and closes 
     "aria-current",
     "page",
   );
+});
+
+test("mobile drawer supports keyboard navigation, traps focus, and preserves legacy active state", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const consoleMessages: string[] = [];
+  page.on("console", (message) => consoleMessages.push(message.text()));
+  await mockApi(page);
+  await page.goto("/");
+
+  const trigger = page.getByRole("button", { name: "Open navigation" });
+  await focusWithTab(page, trigger);
+  await page.keyboard.press("Enter");
+
+  const drawer = page.getByRole("dialog", { name: "RGI navigation" });
+  await expect(drawer).toBeVisible();
+  await expect(drawer).toHaveAccessibleName("RGI navigation");
+  await expect(drawer).toHaveAccessibleDescription(
+    "Choose a destination to navigate the Professor Insight Engine.",
+  );
+  await expectFocusInside(drawer);
+
+  for (let press = 0; press < 12; press += 1) {
+    await page.keyboard.press("Tab");
+    await expectFocusInside(drawer);
+  }
+  for (let press = 0; press < 12; press += 1) {
+    await page.keyboard.press("Shift+Tab");
+    await expectFocusInside(drawer);
+  }
+
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
+  await expect(trigger).toBeFocused();
+
+  await page.keyboard.press("Space");
+  await expect(drawer).toBeVisible();
+  await expectFocusInside(drawer);
+
+  const legacyToggle = drawer.getByTestId(
+    "legacy-newsletter-toggle-mobile",
+  );
+  await expect(legacyToggle).toHaveAttribute("aria-expanded", "false");
+  await focusWithTab(page, legacyToggle);
+  await page.keyboard.press("Enter");
+  await expect(legacyToggle).toHaveAttribute("aria-expanded", "true");
+
+  const legacyNavigation = drawer.getByTestId(
+    "legacy-newsletter-navigation-mobile",
+  );
+  await expect(legacyNavigation).toContainText("Approved Archive");
+  await expect(legacyNavigation).toContainText("Generate Brief");
+
+  const legacyDashboard = drawer.getByTestId("nav-live-news-dashboard");
+  await focusWithTab(page, legacyDashboard);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/legacy\/dashboard$/);
+  await expect(drawer).toBeHidden();
+
+  await focusWithTab(page, trigger);
+  await page.keyboard.press("Enter");
+  await expect(drawer).toBeVisible();
+  await expect(
+    drawer.getByTestId("legacy-newsletter-toggle-mobile"),
+  ).toHaveAttribute("aria-expanded", "true");
+  await expect(drawer.getByTestId("nav-live-news-dashboard")).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+
+  expect(
+    consoleMessages.filter(
+      (message) =>
+        message.includes("Missing") &&
+        message.includes("Description") &&
+        message.includes("aria-describedby") &&
+        message.includes("DialogContent"),
+    ),
+  ).toEqual([]);
 });
 
 test("editor reviews a frozen shortlist and completes a manual professor selection", async ({

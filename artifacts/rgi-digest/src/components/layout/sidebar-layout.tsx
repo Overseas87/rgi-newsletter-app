@@ -26,6 +26,7 @@ import {
 import {
   Sheet,
   SheetContent,
+  SheetDescription,
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
@@ -292,6 +293,9 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
                 data-testid="mobile-navigation-drawer"
               >
                 <SheetTitle className="sr-only">RGI navigation</SheetTitle>
+                <SheetDescription className="sr-only">
+                  Choose a destination to navigate the Professor Insight Engine.
+                </SheetDescription>
                 <div className="flex h-14 items-center gap-2.5 border-b border-gray-200 px-4 pr-12">
                   <img
                     src="/rgi-logo-mark.png"
