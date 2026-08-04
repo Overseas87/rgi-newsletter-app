@@ -588,6 +588,70 @@ test("primary navigation contains Milestone 1 and preserves legacy routes", asyn
   await expect(primary.getByText("Scrape Now", { exact: true })).toHaveCount(0);
 });
 
+test("legacy dashboard stacks mobile sections without changing the desktop columns", async ({
+  page,
+}) => {
+  await mockApi(page);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/legacy/dashboard");
+
+  const topStories = page.getByTestId("dashboard-top-stories");
+  const whatMatters = page.getByTestId("dashboard-what-matters");
+  const topStoriesHeading = page.getByRole("heading", {
+    name: "Top Stories Today",
+  });
+  const fullFeed = page.getByTestId("btn-go-to-feed-2");
+
+  await expect(topStories).toBeVisible();
+  await expect(whatMatters).toBeVisible();
+  await expect(fullFeed).toBeVisible();
+
+  const mobileTopStories = await topStories.boundingBox();
+  const mobileWhatMatters = await whatMatters.boundingBox();
+  const mobileHeading = await topStoriesHeading.boundingBox();
+  const mobileFullFeed = await fullFeed.boundingBox();
+
+  expect(mobileTopStories).not.toBeNull();
+  expect(mobileWhatMatters).not.toBeNull();
+  expect(mobileHeading).not.toBeNull();
+  expect(mobileFullFeed).not.toBeNull();
+  expect(mobileWhatMatters!.y).toBeGreaterThanOrEqual(
+    mobileTopStories!.y + mobileTopStories!.height,
+  );
+  expect(
+    mobileHeading!.x + mobileHeading!.width > mobileFullFeed!.x &&
+      mobileFullFeed!.x + mobileFullFeed!.width > mobileHeading!.x &&
+      mobileHeading!.y + mobileHeading!.height > mobileFullFeed!.y &&
+      mobileFullFeed!.y + mobileFullFeed!.height > mobileHeading!.y,
+  ).toBe(false);
+  expect(mobileFullFeed!.x + mobileFullFeed!.width).toBeLessThanOrEqual(390);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+
+  await page.setViewportSize({ width: 1440, height: 1000 });
+
+  const desktopTopStories = await topStories.boundingBox();
+  const desktopWhatMatters = await whatMatters.boundingBox();
+
+  expect(desktopTopStories).not.toBeNull();
+  expect(desktopWhatMatters).not.toBeNull();
+  expect(Math.abs(desktopTopStories!.y - desktopWhatMatters!.y)).toBeLessThan(
+    2,
+  );
+  expect(desktopTopStories!.x + desktopTopStories!.width).toBeLessThan(
+    desktopWhatMatters!.x,
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+});
+
 test("mobile drawer uses the same navigation, expands legacy routes, and closes after navigation", async ({
   page,
 }) => {

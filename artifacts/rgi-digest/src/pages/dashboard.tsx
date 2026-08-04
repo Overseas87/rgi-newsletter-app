@@ -249,12 +249,12 @@ function TopStoriesSection({ articles, onNavigateFeed }: { articles: TopArticle[
       <TopStoryModal article={selected} open={modalOpen} onClose={() => setModalOpen(false)} />
 
       {/* Section Header */}
-      <div className="flex items-center justify-between pb-3 mb-2" style={{ borderBottom: "1px solid #F0F0F0" }}>
+      <div className="flex items-center justify-between gap-4 pb-3 mb-2" style={{ borderBottom: "1px solid #F0F0F0" }}>
         <h2 className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
           Top Stories Today
         </h2>
         <button
-          className="text-xs font-medium text-primary flex items-center gap-1 hover:text-foreground transition-colors"
+          className="text-xs font-medium text-primary flex shrink-0 items-center gap-1 whitespace-nowrap hover:text-foreground transition-colors"
           onClick={onNavigateFeed}
           data-testid="btn-go-to-feed-2"
         >
@@ -519,8 +519,8 @@ function WhatMattersTodayPanel({
 
   return (
     <div
-      className="w-72 shrink-0 flex flex-col gap-4 pl-8"
-      style={{ borderLeft: "2px solid #C9A227" }}
+      className="flex w-full shrink-0 flex-col gap-4 lg:w-72 lg:border-l-2 lg:border-[#C9A227] lg:pl-8"
+      data-testid="dashboard-what-matters"
     >
       {/* Header */}
       <div className="flex items-center justify-between" style={{ borderBottom: "1px solid #F0F0F0", paddingBottom: "12px" }}>
@@ -702,10 +702,13 @@ export default function Dashboard() {
       </div>
 
       {/* ── Main: Top Stories + What Matters Today ── */}
-      <div className="flex gap-10 items-start">
+      <div
+        className="flex flex-col items-start gap-8 lg:flex-row lg:gap-10"
+        data-testid="dashboard-primary-sections"
+      >
 
         {/* Left: Top Stories */}
-        <div className="flex-1 min-w-0">
+        <div className="w-full min-w-0 lg:flex-1" data-testid="dashboard-top-stories">
           <TopStoriesSection
             articles={asArray<TopArticle>(summary.topArticles)}
             onNavigateFeed={() => navigate("/feed")}
