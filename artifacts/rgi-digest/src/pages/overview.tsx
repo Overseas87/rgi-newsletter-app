@@ -287,7 +287,10 @@ export default function Overview() {
                 <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                   Story Opportunities
                 </p>
-                <p className="mt-1 text-2xl font-semibold tabular-nums">
+                <p
+                  className="mt-1 text-2xl font-semibold tabular-nums"
+                  data-testid="overview-opportunity-count"
+                >
                   {window.opportunityCount}
                 </p>
                 <p className="text-xs text-muted-foreground">

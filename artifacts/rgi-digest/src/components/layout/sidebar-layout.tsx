@@ -91,71 +91,71 @@ function testId(label: string): string {
   return `nav-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
 }
 
-export function SidebarLayout({ children }: { children: React.ReactNode }) {
-  const [location] = useLocation();
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [generateOpen, setGenerateOpen] = useState(false);
-  const legacyRouteActive = LEGACY_ITEMS.some((item) =>
-    itemIsActive(location, item),
+type NavigationLinkProps = {
+  item: NavigationItem;
+  location: string;
+  pendingCount: number;
+  onClose?: () => void;
+};
+
+function NavigationLink({
+  item,
+  location,
+  pendingCount,
+  onClose,
+}: NavigationLinkProps) {
+  const active = itemIsActive(location, item);
+  const Icon = item.icon;
+  return (
+    <Link
+      href={item.path}
+      onClick={onClose}
+      aria-current={active ? "page" : undefined}
+      data-testid={testId(item.label)}
+      className={`mb-0.5 flex min-w-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+        active
+          ? "text-foreground"
+          : "text-gray-500 hover:bg-gray-100 hover:text-gray-800"
+      }`}
+      style={active ? { backgroundColor: `${NAVY}0D`, color: NAVY } : {}}
+    >
+      <Icon
+        className="h-4 w-4 shrink-0"
+        style={{ color: active ? NAVY : "#9CA3AF" }}
+      />
+      <span className="min-w-0 flex-1 truncate">{item.label}</span>
+      {item.badge && pendingCount > 0 ? (
+        <span
+          className="min-w-[18px] rounded-full px-1.5 py-0.5 text-center text-[10px] font-bold leading-none"
+          style={{ backgroundColor: GOLD, color: NAVY }}
+        >
+          {pendingCount}
+        </span>
+      ) : null}
+    </Link>
   );
-  const [legacyManuallyOpen, setLegacyManuallyOpen] =
-    useState(legacyRouteActive);
-  const { data: pendingArticles = [] } = useListDigestArticles({
-    status: "pending_review",
-  });
-  const pendingCount = asArray<{ id: number }>(pendingArticles).length;
-  const legacyOpen = legacyRouteActive || legacyManuallyOpen;
+}
 
-  useEffect(() => {
-    setLegacyManuallyOpen(legacyRouteActive);
-  }, [legacyRouteActive, location]);
+type SidebarNavProps = {
+  instance: "desktop" | "mobile";
+  location: string;
+  pendingCount: number;
+  legacyOpen: boolean;
+  onLegacyOpenChange: (open: boolean) => void;
+  onGenerateBrief: () => void;
+  onClose?: () => void;
+};
 
-  const NavigationLink = ({
-    item,
-    onClose,
-  }: {
-    item: NavigationItem;
-    onClose?: () => void;
-  }) => {
-    const active = itemIsActive(location, item);
-    const Icon = item.icon;
-    return (
-      <Link
-        href={item.path}
-        onClick={onClose}
-        aria-current={active ? "page" : undefined}
-        data-testid={testId(item.label)}
-        className={`mb-0.5 flex min-w-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-          active
-            ? "text-foreground"
-            : "text-gray-500 hover:bg-gray-100 hover:text-gray-800"
-        }`}
-        style={active ? { backgroundColor: `${NAVY}0D`, color: NAVY } : {}}
-      >
-        <Icon
-          className="h-4 w-4 shrink-0"
-          style={{ color: active ? NAVY : "#9CA3AF" }}
-        />
-        <span className="min-w-0 flex-1 truncate">{item.label}</span>
-        {item.badge && pendingCount > 0 ? (
-          <span
-            className="min-w-[18px] rounded-full px-1.5 py-0.5 text-center text-[10px] font-bold leading-none"
-            style={{ backgroundColor: GOLD, color: NAVY }}
-          >
-            {pendingCount}
-          </span>
-        ) : null}
-      </Link>
-    );
-  };
-
-  const SidebarNav = ({
-    onClose,
-    instance,
-  }: {
-    onClose?: () => void;
-    instance: "desktop" | "mobile";
-  }) => (
+function SidebarNav({
+  instance,
+  location,
+  pendingCount,
+  legacyOpen,
+  onLegacyOpenChange,
+  onGenerateBrief,
+  onClose,
+}: SidebarNavProps) {
+  return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="p-3">
         <Button
@@ -183,12 +183,18 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
           Professor Insight Engine
         </p>
         {PRIMARY_ITEMS.map((item) => (
-          <NavigationLink key={item.path} item={item} onClose={onClose} />
+          <NavigationLink
+            key={item.path}
+            item={item}
+            location={location}
+            pendingCount={pendingCount}
+            onClose={onClose}
+          />
         ))}
 
         <Collapsible
           open={legacyOpen}
-          onOpenChange={setLegacyManuallyOpen}
+          onOpenChange={onLegacyOpenChange}
           className="mt-3 border-t border-gray-100 pt-2"
         >
           <CollapsibleTrigger asChild>
@@ -212,12 +218,18 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
             className="mt-1 border-l border-gray-200 pl-1"
           >
             {LEGACY_ITEMS.slice(0, 3).map((item) => (
-              <NavigationLink key={item.path} item={item} onClose={onClose} />
+              <NavigationLink
+                key={item.path}
+                item={item}
+                location={location}
+                pendingCount={pendingCount}
+                onClose={onClose}
+              />
             ))}
             <button
               type="button"
               onClick={() => {
-                setGenerateOpen(true);
+                onGenerateBrief();
                 onClose?.();
               }}
               className="mb-0.5 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800"
@@ -227,17 +239,48 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
               <span>Generate Brief</span>
             </button>
             {LEGACY_ITEMS.slice(3).map((item) => (
-              <NavigationLink key={item.path} item={item} onClose={onClose} />
+              <NavigationLink
+                key={item.path}
+                item={item}
+                location={location}
+                pendingCount={pendingCount}
+                onClose={onClose}
+              />
             ))}
           </CollapsibleContent>
         </Collapsible>
 
         <div className="mt-auto border-t border-gray-100 pt-3">
-          <NavigationLink item={SETTINGS_ITEM} onClose={onClose} />
+          <NavigationLink
+            item={SETTINGS_ITEM}
+            location={location}
+            pendingCount={pendingCount}
+            onClose={onClose}
+          />
         </div>
       </nav>
     </div>
   );
+}
+
+export function SidebarLayout({ children }: { children: React.ReactNode }) {
+  const [location] = useLocation();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [generateOpen, setGenerateOpen] = useState(false);
+  const legacyRouteActive = LEGACY_ITEMS.some((item) =>
+    itemIsActive(location, item),
+  );
+  const [legacyManuallyOpen, setLegacyManuallyOpen] =
+    useState(legacyRouteActive);
+  const { data: pendingArticles = [] } = useListDigestArticles({
+    status: "pending_review",
+  });
+  const pendingCount = asArray<{ id: number }>(pendingArticles).length;
+  const legacyOpen = legacyRouteActive || legacyManuallyOpen;
+
+  useEffect(() => {
+    setLegacyManuallyOpen(legacyRouteActive);
+  }, [legacyRouteActive, location]);
 
   return (
     <SourceOperationsProvider>
@@ -324,6 +367,11 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
                 <div className="h-[calc(100dvh-3.5rem)]">
                   <SidebarNav
                     instance="mobile"
+                    location={location}
+                    pendingCount={pendingCount}
+                    legacyOpen={legacyOpen}
+                    onLegacyOpenChange={setLegacyManuallyOpen}
+                    onGenerateBrief={() => setGenerateOpen(true)}
                     onClose={() => setMobileOpen(false)}
                   />
                 </div>
@@ -334,7 +382,14 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
 
         <div className="flex min-h-[100dvh] pt-14">
           <aside className="fixed bottom-0 left-0 top-14 hidden w-56 flex-col overflow-hidden border-r border-gray-200 bg-white md:flex">
-            <SidebarNav instance="desktop" />
+            <SidebarNav
+              instance="desktop"
+              location={location}
+              pendingCount={pendingCount}
+              legacyOpen={legacyOpen}
+              onLegacyOpenChange={setLegacyManuallyOpen}
+              onGenerateBrief={() => setGenerateOpen(true)}
+            />
           </aside>
 
           <main className="min-h-full min-w-0 flex-1 md:ml-56">

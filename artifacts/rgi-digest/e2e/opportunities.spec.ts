@@ -416,7 +416,7 @@ test("Overview presents the frozen shortlist without changing its order", async 
   await page.goto("/");
 
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
-  await expect(page.getByTestId("overview-window-summary")).toContainText(
+  await expect(page.getByTestId("overview-opportunity-count")).toHaveText(
     "2",
   );
   await expect(page.getByTestId("overview-window-summary")).toContainText(
@@ -530,9 +530,20 @@ test("primary navigation contains Milestone 1 and preserves legacy routes", asyn
     "aria-current",
     "page",
   );
-  await expect(
-    page.getByTestId("legacy-newsletter-toggle-desktop"),
-  ).toHaveAttribute("aria-expanded", "false");
+  const desktopLegacyToggle = page.getByTestId(
+    "legacy-newsletter-toggle-desktop",
+  );
+  await expect(desktopLegacyToggle).toHaveAttribute("aria-expanded", "false");
+  await focusWithTab(page, desktopLegacyToggle);
+  await page.keyboard.press("Enter");
+  await expect(desktopLegacyToggle).toBeFocused();
+  await expect(desktopLegacyToggle).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Enter");
+  await expect(desktopLegacyToggle).toBeFocused();
+  await expect(desktopLegacyToggle).toHaveAttribute("aria-expanded", "false");
+  await page.keyboard.press("Space");
+  await expect(desktopLegacyToggle).toBeFocused();
+  await expect(desktopLegacyToggle).toHaveAttribute("aria-expanded", "true");
   await expect(primary.getByText("About RGI", { exact: true })).toHaveCount(0);
   await expect(page.getByTestId("btn-trigger-scrape")).toHaveCount(0);
 
@@ -659,6 +670,13 @@ test("mobile drawer supports keyboard navigation, traps focus, and preserves leg
   await expect(legacyToggle).toHaveAttribute("aria-expanded", "false");
   await focusWithTab(page, legacyToggle);
   await page.keyboard.press("Enter");
+  await expect(legacyToggle).toBeFocused();
+  await expect(legacyToggle).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Enter");
+  await expect(legacyToggle).toBeFocused();
+  await expect(legacyToggle).toHaveAttribute("aria-expanded", "false");
+  await page.keyboard.press("Space");
+  await expect(legacyToggle).toBeFocused();
   await expect(legacyToggle).toHaveAttribute("aria-expanded", "true");
 
   const legacyNavigation = drawer.getByTestId(
@@ -668,14 +686,16 @@ test("mobile drawer supports keyboard navigation, traps focus, and preserves leg
   await expect(legacyNavigation).toContainText("Generate Brief");
 
   const legacyDashboard = drawer.getByTestId("nav-live-news-dashboard");
-  await focusWithTab(page, legacyDashboard);
+  await page.keyboard.press("Tab");
+  await expect(legacyDashboard).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/legacy\/dashboard$/);
   await expect(drawer).toBeHidden();
+  await expect(trigger).toBeFocused();
 
-  await focusWithTab(page, trigger);
-  await page.keyboard.press("Enter");
+  await page.keyboard.press("Space");
   await expect(drawer).toBeVisible();
+  await expectFocusInside(drawer);
   await expect(
     drawer.getByTestId("legacy-newsletter-toggle-mobile"),
   ).toHaveAttribute("aria-expanded", "true");

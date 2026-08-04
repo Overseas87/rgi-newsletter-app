@@ -399,7 +399,7 @@ export default function Published() {
                             className="p-0 h-auto text-xs text-primary/70"
                             onClick={() => setSelectedRead(article)}
                           >
-                            Read full Legacy Digest
+                            Read full topic article
                           </Button>
                         </div>
                       </CardContent>
