@@ -241,7 +241,7 @@ export default function Settings() {
               data-testid="input-schedule-time"
             />
             <p className="text-xs text-muted-foreground mt-1.5">
-              Current: {scrapeTimeUtc} UTC &mdash; the system runs a full automated scrape daily at this time. Use "Scrape Now" on the Dashboard for immediate runs.
+              Current: {scrapeTimeUtc} UTC &mdash; the system runs a full automated scrape daily at this time. Use "Scrape Now" in Sources for immediate runs.
             </p>
           </div>
 

@@ -8,6 +8,7 @@ import { EditorAuthGate } from "@/components/editor-auth-gate";
 import { EditorAuthProvider } from "@/lib/editor-auth";
 import type { ReactNode } from "react";
 
+import Overview from "@/pages/overview";
 import Dashboard from "@/pages/dashboard";
 import Feed from "@/pages/feed";
 import ArticleDetail from "@/pages/article-detail";
@@ -45,7 +46,8 @@ function Router() {
     <SidebarLayout>
       <ErrorBoundary fallbackTitle="Navigation hit a recoverable error">
         <Switch>
-          <Route path="/"><SafeRoute><Dashboard /></SafeRoute></Route>
+          <Route path="/"><SafeRoute><EditorAuthGate><Overview /></EditorAuthGate></SafeRoute></Route>
+          <Route path="/legacy/dashboard"><SafeRoute><Dashboard /></SafeRoute></Route>
           <Route path="/feed"><SafeRoute><Feed /></SafeRoute></Route>
           <Route path="/opportunities"><SafeRoute><EditorAuthGate><Opportunities /></EditorAuthGate></SafeRoute></Route>
           <Route path="/opportunities/:id"><SafeRoute><EditorAuthGate><OpportunityDetail /></EditorAuthGate></SafeRoute></Route>

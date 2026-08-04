@@ -1,522 +1,404 @@
+import { useEffect, useState, type ComponentType } from "react";
 import { Link, useLocation } from "wouter";
 import {
-  LayoutDashboard,
-  Rss,
-  Tag,
-  Clock,
   Archive,
-  XCircle,
+  ChevronDown,
+  Clock,
   Database,
-  Settings as SettingsIcon,
   GraduationCap,
+  House,
+  LayoutDashboard,
   Lightbulb,
-  RefreshCw,
   Menu,
+  Rss,
+  Settings as SettingsIcon,
+  Tag,
   Wand2,
-  Info,
-  ChevronRight,
+  XCircle,
 } from "lucide-react";
-import {
-  useGetScrapeStatus,
-  useTriggerScrape,
-  useListDigestArticles,
-  getGetScrapeStatusQueryKey,
-} from "@workspace/api-client-react";
+import { useListDigestArticles } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { useQueryClient } from "@tanstack/react-query";
-import { useQuery } from "@tanstack/react-query";
-import { format, formatDistanceToNow } from "date-fns";
-import { useEffect, useRef, useState } from "react";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 import { GenerateModal } from "@/components/generate-modal";
-import { asArray, safeDate } from "@/lib/arrays";
-import { useToast } from "@/hooks/use-toast";
-import { userSafeErrorMessage } from "@/lib/api-error";
-
-const NAV_GROUPS = [
-  {
-    label: "Intelligence",
-    items: [
-      { path: "/", label: "Dashboard", icon: LayoutDashboard },
-      { path: "/opportunities", label: "Daily Opportunities", icon: Lightbulb },
-      { path: "/feed", label: "Intelligence Feed", icon: Rss },
-      { path: "/topics", label: "Today's Topics", icon: Tag },
-    ],
-  },
-  {
-    label: "Editorial",
-    items: [
-      { path: "/review", label: "Pending Review", icon: Clock, badge: true },
-      { path: "/published", label: "Published", icon: Archive },
-      { path: "/rejected", label: "Rejected", icon: XCircle },
-    ],
-  },
-  {
-    label: "Administration",
-    items: [
-      { path: "/sources", label: "Sources", icon: Database },
-      { path: "/professors", label: "Professors", icon: GraduationCap },
-      { path: "/settings", label: "Settings", icon: SettingsIcon },
-      { path: "/about", label: "About RGI", icon: Info },
-    ],
-  },
-];
+import { SourceOperationsProvider } from "@/components/source-operations-panel";
+import { asArray } from "@/lib/arrays";
 
 const NAVY = "#0B1F3B";
 const GOLD = "#C9A227";
 
-type RuntimeHealth = {
-  status?: string;
-  database?: string;
-  errorCategory?: string;
-  safeError?: { message?: string };
-  runtime?: {
-    firestoreProjectId?: string | null;
-    firestoreEmulatorActive?: boolean;
-    localStoreMode?: boolean;
-    localFallbackEnabled?: boolean;
-    mockDataMode?: boolean;
-  };
+type NavigationItem = {
+  path: string;
+  label: string;
+  icon: ComponentType<{ className?: string; style?: React.CSSProperties }>;
+  aliases?: string[];
+  badge?: boolean;
 };
 
-type ScrapeSummaryLite = {
-  finishedAt?: string | null;
-  articlesSaved?: number;
-  articlesAlreadyExisting?: number;
-  lowScoreSkipped?: number;
-  duplicatesSkipped?: number;
-  failedFeeds?: number;
-  firestoreWriteFailures?: number;
+const PRIMARY_ITEMS: NavigationItem[] = [
+  { path: "/", label: "Overview", icon: House },
+  { path: "/opportunities", label: "Opportunities", icon: Lightbulb },
+  { path: "/professors", label: "Professor Library", icon: GraduationCap },
+  { path: "/sources", label: "Sources", icon: Database },
+];
+
+const SETTINGS_ITEM: NavigationItem = {
+  path: "/settings",
+  label: "Settings",
+  icon: SettingsIcon,
 };
 
-async function fetchRuntimeHealth(): Promise<RuntimeHealth> {
-  const base = import.meta.env.VITE_API_BASE_URL || "";
-  const response = await fetch(`${base}/api/health`, { headers: { accept: "application/json" } });
-  if (!response.ok) throw new Error(`Health check failed (${response.status})`);
-  return response.json();
+const LEGACY_ITEMS: NavigationItem[] = [
+  {
+    path: "/legacy/dashboard",
+    label: "Live News Dashboard",
+    icon: LayoutDashboard,
+  },
+  {
+    path: "/feed",
+    label: "Intelligence Feed",
+    icon: Rss,
+    aliases: ["/articles"],
+  },
+  { path: "/topics", label: "Topic Explorer", icon: Tag },
+  { path: "/review", label: "Pending Review", icon: Clock, badge: true },
+  { path: "/published", label: "Approved Archive", icon: Archive },
+  { path: "/rejected", label: "Rejected", icon: XCircle },
+];
+
+function pathMatches(location: string, base: string): boolean {
+  if (base === "/") return location === "/";
+  return location === base || location.startsWith(`${base}/`);
+}
+
+function itemIsActive(location: string, item: NavigationItem): boolean {
+  return [item.path, ...(item.aliases ?? [])].some((path) =>
+    pathMatches(location, path),
+  );
+}
+
+function testId(label: string): string {
+  return `nav-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+}
+
+type NavigationLinkProps = {
+  item: NavigationItem;
+  location: string;
+  pendingCount: number;
+  onClose?: () => void;
+};
+
+function NavigationLink({
+  item,
+  location,
+  pendingCount,
+  onClose,
+}: NavigationLinkProps) {
+  const active = itemIsActive(location, item);
+  const Icon = item.icon;
+  return (
+    <Link
+      href={item.path}
+      onClick={onClose}
+      aria-current={active ? "page" : undefined}
+      data-testid={testId(item.label)}
+      className={`mb-0.5 flex min-w-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+        active
+          ? "text-foreground"
+          : "text-gray-500 hover:bg-gray-100 hover:text-gray-800"
+      }`}
+      style={active ? { backgroundColor: `${NAVY}0D`, color: NAVY } : {}}
+    >
+      <Icon
+        className="h-4 w-4 shrink-0"
+        style={{ color: active ? NAVY : "#9CA3AF" }}
+      />
+      <span className="min-w-0 flex-1 truncate">{item.label}</span>
+      {item.badge && pendingCount > 0 ? (
+        <span
+          className="min-w-[18px] rounded-full px-1.5 py-0.5 text-center text-[10px] font-bold leading-none"
+          style={{ backgroundColor: GOLD, color: NAVY }}
+        >
+          {pendingCount}
+        </span>
+      ) : null}
+    </Link>
+  );
+}
+
+type SidebarNavProps = {
+  instance: "desktop" | "mobile";
+  location: string;
+  pendingCount: number;
+  legacyOpen: boolean;
+  onLegacyOpenChange: (open: boolean) => void;
+  onGenerateBrief: () => void;
+  onClose?: () => void;
+};
+
+function SidebarNav({
+  instance,
+  location,
+  pendingCount,
+  legacyOpen,
+  onLegacyOpenChange,
+  onGenerateBrief,
+  onClose,
+}: SidebarNavProps) {
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="p-3">
+        <Button
+          asChild
+          className="w-full shadow-sm"
+          style={{ backgroundColor: NAVY, color: "white" }}
+        >
+          <Link
+            href="/opportunities"
+            onClick={onClose}
+            data-testid={`review-opportunities-${instance}`}
+          >
+            <Lightbulb className="mr-2 h-4 w-4" />
+            Review opportunities
+          </Link>
+        </Button>
+      </div>
+
+      <nav
+        aria-label="Primary navigation"
+        data-testid={`primary-navigation-${instance}`}
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-3"
+      >
+        <p className="px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.12em] text-gray-400">
+          Professor Insight Engine
+        </p>
+        {PRIMARY_ITEMS.map((item) => (
+          <NavigationLink
+            key={item.path}
+            item={item}
+            location={location}
+            pendingCount={pendingCount}
+            onClose={onClose}
+          />
+        ))}
+
+        <Collapsible
+          open={legacyOpen}
+          onOpenChange={onLegacyOpenChange}
+          className="mt-3 border-t border-gray-100 pt-2"
+        >
+          <CollapsibleTrigger asChild>
+            <button
+              type="button"
+              aria-controls={`legacy-newsletter-${instance}`}
+              data-testid={`legacy-newsletter-toggle-${instance}`}
+              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800"
+            >
+              <span className="flex-1">Legacy Newsletter</span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 transition-transform ${
+                  legacyOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+          </CollapsibleTrigger>
+          <CollapsibleContent
+            id={`legacy-newsletter-${instance}`}
+            data-testid={`legacy-newsletter-navigation-${instance}`}
+            className="mt-1 border-l border-gray-200 pl-1"
+          >
+            {LEGACY_ITEMS.slice(0, 3).map((item) => (
+              <NavigationLink
+                key={item.path}
+                item={item}
+                location={location}
+                pendingCount={pendingCount}
+                onClose={onClose}
+              />
+            ))}
+            <button
+              type="button"
+              onClick={() => {
+                onGenerateBrief();
+                onClose?.();
+              }}
+              className="mb-0.5 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800"
+              data-testid={`nav-generate-brief-${instance}`}
+            >
+              <Wand2 className="h-4 w-4 shrink-0 text-gray-400" />
+              <span>Generate Brief</span>
+            </button>
+            {LEGACY_ITEMS.slice(3).map((item) => (
+              <NavigationLink
+                key={item.path}
+                item={item}
+                location={location}
+                pendingCount={pendingCount}
+                onClose={onClose}
+              />
+            ))}
+          </CollapsibleContent>
+        </Collapsible>
+
+        <div className="mt-auto border-t border-gray-100 pt-3">
+          <NavigationLink
+            item={SETTINGS_ITEM}
+            location={location}
+            pendingCount={pendingCount}
+            onClose={onClose}
+          />
+        </div>
+      </nav>
+    </div>
+  );
 }
 
 export function SidebarLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [generateOpen, setGenerateOpen] = useState(false);
-  const { data: scrapeStatus, isError: scrapeStatusError, refetch: refetchScrapeStatus } = useGetScrapeStatus({
-    query: {
-      queryKey: getGetScrapeStatusQueryKey(),
-      refetchInterval: 4000,
-      refetchIntervalInBackground: true,
-    },
+  const legacyRouteActive = LEGACY_ITEMS.some((item) =>
+    itemIsActive(location, item),
+  );
+  const [legacyManuallyOpen, setLegacyManuallyOpen] =
+    useState(legacyRouteActive);
+  const { data: pendingArticles = [] } = useListDigestArticles({
+    status: "pending_review",
   });
-  const { data: runtimeHealth, isError: runtimeHealthError } = useQuery({
-    queryKey: ["/api/health"],
-    queryFn: fetchRuntimeHealth,
-    refetchInterval: 15000,
-    retry: 1,
-  });
-  const { data: pendingArticles = [] } = useListDigestArticles({ status: "pending_review" });
-  const triggerScrape = useTriggerScrape();
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-  const activeScrapeStartedAtRef = useRef<string | null>(null);
-  const notifiedScrapeFinishedAtRef = useRef<string | null>(null);
-
   const pendingCount = asArray<{ id: number }>(pendingArticles).length;
-  const scrapeStatusRecord = scrapeStatus as (typeof scrapeStatus & {
-    state?: unknown;
-    message?: unknown;
-    startedAt?: unknown;
-    staleAfterMs?: unknown;
-    lastScrapeFailures?: unknown;
-    lastScrapeSummary?: ScrapeSummaryLite;
-  }) | undefined;
-  const scrapeState = typeof scrapeStatusRecord?.state === "string" ? scrapeStatusRecord.state : undefined;
-  const scrapeMessage = typeof scrapeStatusRecord?.message === "string" ? scrapeStatusRecord.message : undefined;
-  const scrapeSummary = scrapeStatusRecord?.lastScrapeSummary;
-  const scrapeStartedAt = typeof scrapeStatusRecord?.startedAt === "string"
-    ? scrapeStatusRecord.startedAt
-    : null;
-  const scrapeStartedMs = scrapeStartedAt ? safeDate(scrapeStartedAt).getTime() : 0;
-  const scrapeStaleAfterMs = Number(scrapeStatusRecord?.staleAfterMs ?? 15 * 60 * 1000);
-  const isScrapeStale = Boolean(scrapeStatus?.isRunning && scrapeStartedMs && Date.now() - scrapeStartedMs > scrapeStaleAfterMs);
-  const scrapeRunning = Boolean(scrapeStatus?.isRunning && !isScrapeStale);
-  const latestScrapeFailure = scrapeState === "failed" || scrapeState === "partial" || scrapeState === "stale"
-    ? scrapeMessage ?? asArray<{ message?: string }>(scrapeStatusRecord?.lastScrapeFailures)[0]?.message
-    : asArray<{ message?: string }>(scrapeStatusRecord?.lastScrapeFailures)[0]?.message;
-  const runtime = runtimeHealth?.runtime;
-  const databaseUnavailable = runtimeHealth?.status === "degraded" || runtimeHealth?.database === "unverified" || runtimeHealth?.database === "unreachable";
-  const runtimeModeLabel = runtime?.mockDataMode
-    ? "Mock data"
-    : runtime?.localStoreMode
-      ? "Local JSON"
-      : runtime?.firestoreEmulatorActive
-        ? "Firestore emulator"
-        : runtimeHealth?.database === "firestore"
-          ? "Firestore"
-          : runtimeHealth?.database ?? "Database";
-  const runtimeModeVariant = databaseUnavailable ? "destructive" : runtime?.localStoreMode || runtime?.mockDataMode || runtime?.localFallbackEnabled ? "outline" : "secondary";
-  const runtimeModeMessage = runtimeHealthError
-    ? "Runtime status unavailable."
-    : runtimeHealth?.errorCategory === "firestore_quota_exceeded"
-      ? "Firestore quota exceeded. Live data is unavailable."
-      : databaseUnavailable
-        ? runtimeHealth?.safeError?.message ?? "Database is temporarily unavailable."
-        : runtime?.localStoreMode || runtime?.mockDataMode
-          ? "Development data is active. This is not the live Firestore dataset."
-          : runtime?.localFallbackEnabled
-            ? "Local fallback is enabled. Confirm whether data is live before reviewing counts."
-            : null;
-  const lastScrapeLabel = scrapeStatusError
-    ? "Scrape status unavailable"
-    : scrapeRunning && scrapeStartedAt
-      ? <>
-          Running since {format(safeDate(scrapeStartedAt), "h:mm a")}
-          {scrapeMessage ? <span className="text-gray-400"> · {scrapeMessage}</span> : null}
-        </>
-      : isScrapeStale
-        ? "Previous scrape timed out"
-        : scrapeStatus?.lastScrapeAt
-          ? <>
-              {format(safeDate(scrapeStatus.lastScrapeAt), "MMM d 'at' h:mm a")}
-              <span className="text-gray-400"> · {formatDistanceToNow(safeDate(scrapeStatus.lastScrapeAt), { addSuffix: true })}</span>
-            </>
-          : "Never scraped";
+  const legacyOpen = legacyRouteActive || legacyManuallyOpen;
 
   useEffect(() => {
-    const activeStartedAt = activeScrapeStartedAtRef.current;
-    const finishedAt = scrapeSummary?.finishedAt ?? null;
-    if (!activeStartedAt || scrapeStatus?.isRunning || !finishedAt) return;
-    if (scrapeStartedAt !== activeStartedAt) return;
-    if (notifiedScrapeFinishedAtRef.current === finishedAt) return;
-
-    notifiedScrapeFinishedAtRef.current = finishedAt;
-    activeScrapeStartedAtRef.current = null;
-
-    const saved = Number(scrapeSummary?.articlesSaved ?? 0);
-    const existing = Number(scrapeSummary?.articlesAlreadyExisting ?? 0);
-    const lowScore = Number(scrapeSummary?.lowScoreSkipped ?? 0);
-    const duplicate = Number(scrapeSummary?.duplicatesSkipped ?? 0);
-    const failedFeeds = Number(scrapeSummary?.failedFeeds ?? 0);
-    const writeFailures = Number(scrapeSummary?.firestoreWriteFailures ?? 0);
-    const failed = scrapeState === "failed";
-    const partial = scrapeState === "partial" || failedFeeds > 0 || writeFailures > 0;
-
-    toast({
-      title: failed
-        ? "Scrape failed"
-        : partial
-          ? `Scrape completed with partial failures`
-          : saved > 0
-            ? `Scrape saved ${saved} new article${saved === 1 ? "" : "s"}`
-            : "Scrape completed: no new articles saved",
-      description: failed
-        ? scrapeMessage ?? "The scrape did not complete. Check backend logs."
-        : [
-            saved > 0 ? `${saved} saved` : null,
-            existing > 0 ? `${existing} already existed` : null,
-            duplicate > 0 ? `${duplicate} duplicate${duplicate === 1 ? "" : "s"}` : null,
-            lowScore > 0 ? `${lowScore} below RGI threshold` : null,
-            failedFeeds > 0 ? `${failedFeeds} feed${failedFeeds === 1 ? "" : "s"} failed` : null,
-            writeFailures > 0 ? `${writeFailures} write failure${writeFailures === 1 ? "" : "s"}` : null,
-          ].filter(Boolean).join(" · ") || scrapeMessage || "Scrape completed.",
-      variant: failed ? "destructive" : undefined,
-    });
-
-    queryClient.invalidateQueries({ queryKey: ["/api/dashboard/summary"] });
-    queryClient.invalidateQueries({ queryKey: ["/api/articles"] });
-    queryClient.invalidateQueries({ queryKey: ["/api/articles/page"] });
-    queryClient.invalidateQueries({ queryKey: getGetScrapeStatusQueryKey() });
-  }, [
-    queryClient,
-    scrapeMessage,
-    scrapeStartedAt,
-    scrapeState,
-    scrapeStatus?.isRunning,
-    scrapeSummary?.articlesAlreadyExisting,
-    scrapeSummary?.articlesSaved,
-    scrapeSummary?.duplicatesSkipped,
-    scrapeSummary?.failedFeeds,
-    scrapeSummary?.finishedAt,
-    scrapeSummary?.firestoreWriteFailures,
-    scrapeSummary?.lowScoreSkipped,
-    toast,
-  ]);
-
-  const handleScrape = () => {
-    triggerScrape.mutate(undefined, {
-      onSuccess: (result: unknown) => {
-        const payload = result && typeof result === "object" ? result as {
-          status?: string;
-          message?: string;
-          articlesFound?: number;
-          articlesAdded?: number;
-          summary?: {
-            articlesSaved?: number;
-            articlesAlreadyExisting?: number;
-            lowScoreSkipped?: number;
-            duplicatesSkipped?: number;
-            failedFeeds?: number;
-          };
-          startedAt?: string;
-          lastScrapeSummary?: ScrapeSummaryLite;
-        } : {};
-
-        if (payload.status === "already_running") {
-          activeScrapeStartedAtRef.current = typeof payload.startedAt === "string" ? payload.startedAt : null;
-          toast({
-            title: "Scrape already running",
-            description: "The existing scrape is still active. This panel will update when it finishes.",
-          });
-          queryClient.invalidateQueries({ queryKey: getGetScrapeStatusQueryKey() });
-          return;
-        }
-
-        if (payload.status === "running" || payload.message?.toLowerCase().includes("started")) {
-          activeScrapeStartedAtRef.current = typeof payload.startedAt === "string" ? payload.startedAt : null;
-          notifiedScrapeFinishedAtRef.current = null;
-          toast({
-            title: "Scrape started",
-            description: "The scraper is running in the background. This panel will update automatically.",
-          });
-          queryClient.invalidateQueries({ queryKey: getGetScrapeStatusQueryKey() });
-          return;
-        }
-
-        const summary = payload.summary ?? {};
-        const saved = Number(summary.articlesSaved ?? payload.articlesAdded ?? 0);
-        const existing = Number(summary.articlesAlreadyExisting ?? 0);
-        const lowScore = Number(summary.lowScoreSkipped ?? 0);
-        const failedFeeds = Number(summary.failedFeeds ?? 0);
-        toast({
-          title: saved > 0 ? `Scrape saved ${saved} new article${saved === 1 ? "" : "s"}` : "Scrape completed: no new articles saved",
-          description: [
-            existing > 0 ? `${existing} already existed` : null,
-            lowScore > 0 ? `${lowScore} below RGI threshold` : null,
-            failedFeeds > 0 ? `${failedFeeds} feed${failedFeeds === 1 ? "" : "s"} failed` : null,
-          ].filter(Boolean).join(" · ") || "No new qualifying articles were found.",
-        });
-        queryClient.invalidateQueries({ queryKey: getGetScrapeStatusQueryKey() });
-        queryClient.invalidateQueries({ queryKey: ["/api/dashboard/summary"] });
-        queryClient.invalidateQueries({ queryKey: ["/api/articles"] });
-        queryClient.invalidateQueries({ queryKey: ["/api/articles/page"] });
-        setTimeout(() => queryClient.invalidateQueries(), 1500);
-      },
-      onError: (error) => {
-        toast({
-          title: "Scrape failed",
-          description: userSafeErrorMessage(error, "The scraper could not complete. Check backend logs."),
-          variant: "destructive",
-        });
-      },
-      onSettled: () => {
-        queryClient.invalidateQueries({ queryKey: getGetScrapeStatusQueryKey() });
-      },
-    });
-  };
-
-  const SidebarNav = ({ onClose }: { onClose?: () => void }) => (
-    <div className="flex flex-col h-full">
-      {/* Generate CTA */}
-      <div className="p-3">
-        <button
-          onClick={() => { setGenerateOpen(true); onClose?.(); }}
-          className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-semibold transition-all shadow-sm hover:shadow"
-          style={{ backgroundColor: NAVY, color: "white" }}
-          data-testid="nav-generate-brief"
-        >
-          <Wand2 className="h-4 w-4" />
-          Generate Brief
-        </button>
-      </div>
-
-      {/* Nav Groups */}
-      <nav className="flex-1 overflow-y-auto px-2 pb-4 space-y-1">
-        {NAV_GROUPS.map((group) => (
-          <div key={group.label} className="pt-3">
-            <p
-              className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.12em]"
-              style={{ color: "#9CA3AF" }}
-            >
-              {group.label}
-            </p>
-            {group.items.map((item) => {
-              const isActive = location === item.path;
-              return (
-                <Link
-                  key={item.path}
-                  href={item.path}
-                  onClick={() => onClose?.()}
-                  data-testid={`nav-${item.label.toLowerCase().replace(/\s+/g, "-")}`}
-                  className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-all mb-0.5 ${
-                    isActive
-                      ? "text-foreground"
-                      : "text-gray-500 hover:text-gray-800 hover:bg-gray-100"
-                  }`}
-                  style={isActive ? { backgroundColor: `${NAVY}0D`, color: NAVY } : {}}
-                >
-                  <item.icon
-                    className="h-4 w-4 shrink-0"
-                    style={{ color: isActive ? NAVY : "#9CA3AF" }}
-                  />
-                  <span className="flex-1">{item.label}</span>
-                  {"badge" in item && item.badge && pendingCount > 0 && (
-                    <span
-                      className="text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center leading-none"
-                      style={{ backgroundColor: GOLD, color: NAVY }}
-                    >
-                      {pendingCount}
-                    </span>
-                  )}
-                </Link>
-              );
-            })}
-          </div>
-        ))}
-      </nav>
-
-      {/* Scrape status footer */}
-      <div className="p-3 border-t border-gray-100">
-        <div className="mb-3 rounded-md border border-gray-100 bg-gray-50 px-2 py-2">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-gray-400">Runtime</span>
-            <Badge variant={runtimeModeVariant} className="h-5 px-1.5 text-[10px]">
-              {runtimeModeLabel}
-            </Badge>
-          </div>
-          {runtime?.firestoreProjectId ? (
-            <p className="mt-1 truncate text-[10px] text-gray-500">{runtime.firestoreProjectId}</p>
-          ) : null}
-          {runtimeModeMessage ? (
-            <p className={`mt-1 text-[10px] leading-snug ${databaseUnavailable || runtimeHealthError ? "text-red-700" : "text-amber-700"}`}>
-              {runtimeModeMessage}
-            </p>
-          ) : null}
-        </div>
-        <div className="text-[10px] text-gray-400 mb-1.5 uppercase tracking-wider font-semibold">
-          Last Scraped
-        </div>
-        <div className="text-xs text-gray-500 mb-2">
-          {lastScrapeLabel}
-        </div>
-        {(scrapeStatusError || isScrapeStale || latestScrapeFailure) ? (
-          <div className="mb-2 rounded-md border border-amber-200 bg-amber-50 px-2 py-1.5 text-[10px] leading-snug text-amber-800">
-            {scrapeStatusError
-              ? "Scrape status failed to load."
-              : isScrapeStale
-                ? "Scrape lock looked stale and can be retried."
-                : latestScrapeFailure ?? "Last scrape had feed failures."}
-          </div>
-        ) : null}
-        <button
-          onClick={() => {
-            if (scrapeStatusError) {
-              void refetchScrapeStatus();
-              return;
-            }
-            handleScrape();
-          }}
-          disabled={triggerScrape.isPending || scrapeRunning || databaseUnavailable}
-          className="w-full flex items-center justify-center gap-1.5 text-xs font-medium py-1.5 rounded-md border border-gray-200 text-gray-600 hover:border-gray-300 hover:text-gray-800 transition-colors disabled:opacity-50"
-          data-testid="btn-trigger-scrape"
-        >
-          <RefreshCw className={`h-3 w-3 ${scrapeRunning || triggerScrape.isPending ? "animate-spin" : ""}`} />
-          {databaseUnavailable ? "Scrape Unavailable" : scrapeStatusError ? "Retry Status" : scrapeRunning ? "Scraping…" : triggerScrape.isPending ? "Starting…" : isScrapeStale ? "Retry Scrape" : "Scrape Now"}
-        </button>
-      </div>
-    </div>
-  );
+    setLegacyManuallyOpen(legacyRouteActive);
+  }, [legacyRouteActive, location]);
 
   return (
-    <div className="min-h-[100dvh] bg-gray-50">
-      <GenerateModal open={generateOpen} onOpenChange={setGenerateOpen} />
+    <SourceOperationsProvider>
+      <div className="min-h-[100dvh] bg-gray-50">
+        <GenerateModal open={generateOpen} onOpenChange={setGenerateOpen} />
 
-      {/* ── TOP BAR ── */}
-      <header
-        className="fixed top-0 left-0 right-0 z-50 h-14 bg-white flex items-center"
-        style={{ borderBottom: "1px solid #E5E7EB" }}
-      >
-        {/* Brand section — aligns with sidebar width */}
-        <Link href="/">
-          <div
-            className="flex items-center gap-2.5 h-14 px-4 w-56 shrink-0 cursor-pointer hover:bg-gray-50 transition-colors"
-            style={{ borderRight: "1px solid #E5E7EB" }}
+        <header className="fixed inset-x-0 top-0 z-50 flex h-14 items-center border-b border-gray-200 bg-white">
+          <Link
+            href="/"
+            aria-label="RGI Professor Insight Engine Overview"
+            className="flex h-14 min-w-0 flex-1 items-center gap-2.5 px-4 transition-colors hover:bg-gray-50 md:w-56 md:flex-none md:border-r md:border-gray-200"
           >
             <img
               src="/rgi-logo-mark.png"
               alt="RGI"
-              className="h-8 w-8 object-contain shrink-0"
+              className="h-8 w-8 shrink-0 object-contain"
               style={{
                 filter:
                   "brightness(0) saturate(100%) invert(11%) sepia(46%) saturate(900%) hue-rotate(183deg) brightness(97%) contrast(105%)",
               }}
             />
             <div className="min-w-0">
-              <p className="text-[12px] font-bold leading-snug truncate" style={{ color: NAVY }}>
+              <p
+                className="truncate text-[12px] font-bold leading-snug"
+                style={{ color: NAVY }}
+              >
                 Rick Goings Institute
               </p>
-              <p className="text-[9px] font-semibold uppercase tracking-[0.1em] leading-tight whitespace-nowrap" style={{ color: GOLD }}>
-                Newsletter Generator
+              <p
+                className="truncate whitespace-nowrap text-[9px] font-semibold uppercase leading-tight tracking-[0.08em]"
+                style={{ color: GOLD }}
+              >
+                Professor Insight Engine
               </p>
             </div>
-          </div>
-        </Link>
+          </Link>
 
-        {/* Center / right area */}
-        <div className="flex-1 flex items-center justify-between px-6">
-          <div className="hidden md:flex items-center gap-1 text-sm text-gray-400">
-            {/* Breadcrumb placeholder — could show current page */}
-          </div>
-
-          {/* Mobile menu trigger */}
-          <div className="md:hidden">
+          <div className="flex items-center px-3 md:hidden">
             <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" data-testid="btn-mobile-menu">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Open navigation"
+                  data-testid="btn-mobile-menu"
+                >
                   <Menu className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-64 p-0 bg-white border-r border-gray-100">
-                <div
-                  className="flex items-center gap-2.5 h-14 px-4"
-                  style={{ borderBottom: "1px solid #E5E7EB" }}
-                >
+              <SheetContent
+                side="left"
+                className="w-[min(20rem,88vw)] overflow-hidden border-r border-gray-100 bg-white p-0"
+                data-testid="mobile-navigation-drawer"
+              >
+                <SheetTitle className="sr-only">RGI navigation</SheetTitle>
+                <SheetDescription className="sr-only">
+                  Choose a destination to navigate the Professor Insight Engine.
+                </SheetDescription>
+                <div className="flex h-14 items-center gap-2.5 border-b border-gray-200 px-4 pr-12">
                   <img
                     src="/rgi-logo-mark.png"
                     alt="RGI"
-                    className="h-8 w-8 object-contain shrink-0"
+                    className="h-8 w-8 shrink-0 object-contain"
                     style={{
                       filter:
                         "brightness(0) saturate(100%) invert(11%) sepia(46%) saturate(900%) hue-rotate(183deg) brightness(97%) contrast(105%)",
                     }}
                   />
-                  <div>
-                    <p className="text-[12px] font-bold leading-snug" style={{ color: NAVY }}>Rick Goings Institute</p>
-                    <p className="text-[9px] font-semibold uppercase tracking-[0.18em] leading-tight" style={{ color: GOLD }}>Newsletter Generator</p>
+                  <div className="min-w-0">
+                    <p
+                      className="truncate text-[12px] font-bold leading-snug"
+                      style={{ color: NAVY }}
+                    >
+                      Rick Goings Institute
+                    </p>
+                    <p
+                      className="truncate text-[9px] font-semibold uppercase leading-tight tracking-[0.08em]"
+                      style={{ color: GOLD }}
+                    >
+                      Professor Insight Engine
+                    </p>
                   </div>
                 </div>
-                <SidebarNav onClose={() => setMobileOpen(false)} />
+                <div className="h-[calc(100dvh-3.5rem)]">
+                  <SidebarNav
+                    instance="mobile"
+                    location={location}
+                    pendingCount={pendingCount}
+                    legacyOpen={legacyOpen}
+                    onLegacyOpenChange={setLegacyManuallyOpen}
+                    onGenerateBrief={() => setGenerateOpen(true)}
+                    onClose={() => setMobileOpen(false)}
+                  />
+                </div>
               </SheetContent>
             </Sheet>
           </div>
+        </header>
+
+        <div className="flex min-h-[100dvh] pt-14">
+          <aside className="fixed bottom-0 left-0 top-14 hidden w-56 flex-col overflow-hidden border-r border-gray-200 bg-white md:flex">
+            <SidebarNav
+              instance="desktop"
+              location={location}
+              pendingCount={pendingCount}
+              legacyOpen={legacyOpen}
+              onLegacyOpenChange={setLegacyManuallyOpen}
+              onGenerateBrief={() => setGenerateOpen(true)}
+            />
+          </aside>
+
+          <main className="min-h-full min-w-0 flex-1 md:ml-56">
+            <div className="mx-auto max-w-[1400px] p-4 sm:p-6 md:p-8">
+              {children}
+            </div>
+          </main>
         </div>
-      </header>
-
-      {/* ── BODY (below top bar) ── */}
-      <div className="flex pt-14 min-h-[100dvh]">
-
-        {/* ── SIDEBAR ── */}
-        <aside
-          className="hidden md:flex flex-col fixed left-0 top-14 bottom-0 w-56 bg-white overflow-hidden"
-          style={{ borderRight: "1px solid #E5E7EB" }}
-        >
-          <SidebarNav />
-        </aside>
-
-        {/* ── MAIN CONTENT ── */}
-        <main className="flex-1 md:ml-56 min-h-full">
-          <div className="p-6 md:p-8 max-w-[1400px]">{children}</div>
-        </main>
       </div>
-    </div>
+    </SourceOperationsProvider>
   );
 }

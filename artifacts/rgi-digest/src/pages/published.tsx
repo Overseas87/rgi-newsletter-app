@@ -185,8 +185,8 @@ export default function Published() {
     <div className="space-y-8">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-serif tracking-tight text-foreground">Published Archive</h1>
-          <p className="text-muted-foreground mt-1 text-sm">All approved strategic intelligence briefs and topic articles.</p>
+          <h1 className="text-3xl font-serif tracking-tight text-foreground">Approved Archive</h1>
+          <p className="text-muted-foreground mt-1 text-sm">Approved Legacy Digests and topic briefs. Approval does not indicate external publication.</p>
         </div>
         {combinedIds && (
           <div className="flex gap-2 shrink-0">
@@ -222,8 +222,8 @@ export default function Published() {
       ) : isError ? (
         <div className="py-24 text-center text-muted-foreground space-y-3">
           <AlertCircle className="h-8 w-8 mx-auto text-destructive/60" />
-          <p className="text-lg font-medium">Published archive failed to load</p>
-          <p className="text-sm mt-1">{userSafeErrorMessage(error, "The published archive could not be loaded.")}</p>
+          <p className="text-lg font-medium">Approved Archive failed to load</p>
+          <p className="text-sm mt-1">{userSafeErrorMessage(error, "The Approved Archive could not be loaded.")}</p>
           <Button variant="outline" size="sm" onClick={() => refetch()}>
             <RefreshCw className="h-3.5 w-3.5 mr-2" />
             Retry
@@ -231,7 +231,7 @@ export default function Published() {
         </div>
       ) : safeArticles.length === 0 ? (
         <div className="py-24 text-center text-muted-foreground">
-          <p className="text-lg font-medium">No published entries yet</p>
+          <p className="text-lg font-medium">No approved Legacy Digests yet</p>
           <p className="text-sm mt-1">Approve items from Pending Review to populate the archive.</p>
         </div>
       ) : (
@@ -399,7 +399,7 @@ export default function Published() {
                             className="p-0 h-auto text-xs text-primary/70"
                             onClick={() => setSelectedRead(article)}
                           >
-                            Read full article
+                            Read full topic article
                           </Button>
                         </div>
                       </CardContent>
@@ -422,7 +422,7 @@ export default function Published() {
           <AlertDialogHeader>
             <AlertDialogTitle>Move to Rejected?</AlertDialogTitle>
             <AlertDialogDescription>
-              <span className="font-medium text-foreground">"{asString(deleteTarget?.headline, "this article")}"</span> will be moved to the Rejected section. You can permanently delete it from there.
+              <span className="font-medium text-foreground">"{asString(deleteTarget?.headline, "this Legacy Digest")}"</span> will be moved to the Rejected section. You can permanently delete it from there.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
