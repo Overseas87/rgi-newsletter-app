@@ -11,6 +11,7 @@ import {
   professorHardExclusionsForOpportunity,
   reopenOpportunity,
   selectProfessorForOpportunity,
+  STORY_OPPORTUNITY_CONFIGURATION_VERSION,
   updateOpportunityAngle,
   type StoryOpportunity,
   type StoryOpportunityWindow,
@@ -21,23 +22,47 @@ import {
   type FrozenSnapshotResult,
   type StoryOpportunityRepository,
 } from "./story-opportunity-repository";
+import { runScrape } from "./scraper";
+
+type StoryIngestionResult = Awaited<ReturnType<typeof runScrape>>;
+
+export type ManualStoryDiscoveryResult = FrozenSnapshotResult & {
+  ingestion: {
+    status: "completed" | "partial";
+    message: string;
+    configuredSourceCount: number;
+    successfulSourceCount: number;
+    failedSourceCount: number;
+    articlesCollected: number;
+    articlesSaved: number;
+    duplicatesSkipped: number;
+  };
+  professorProfileCount: number;
+  professorMatchingAvailable: boolean;
+};
 
 export type StoryOpportunityServiceDependencies = {
   repository: StoryOpportunityRepository;
   loadArticles: (windowStart: Date, windowEnd: Date) => Promise<Article[]>;
   loadProfessorProfiles: () => Promise<ProfessorProfile[]>;
+  runStoryIngestion?: () => Promise<StoryIngestionResult>;
   now: () => Date;
 };
 
 export class StoryOpportunityService {
+  private discoveryInProgress = false;
+
   constructor(
     private readonly dependencies: StoryOpportunityServiceDependencies,
   ) {}
 
-  async calculateWindow(
+  private async calculateWindowWithMetadata(
     asOf: Date,
-    snapshotRevision = 1,
-  ): Promise<FrozenSnapshotResult> {
+    snapshotRevision: number,
+  ): Promise<{
+    snapshot: FrozenSnapshotResult;
+    professorProfileCount: number;
+  }> {
     const bounds = calculateOpportunityWindowBounds(asOf);
     const [articles, professorProfiles] = await Promise.all([
       this.dependencies.loadArticles(bounds.windowStart, bounds.windowEnd),
@@ -50,10 +75,108 @@ export class StoryOpportunityService {
       calculatedAt: this.dependencies.now(),
       snapshotRevision,
     });
-    return this.dependencies.repository.createFrozenSnapshot(
-      snapshot.window,
-      snapshot.opportunities,
+    return {
+      snapshot: await this.dependencies.repository.createFrozenSnapshot(
+        snapshot.window,
+        snapshot.opportunities,
+      ),
+      professorProfileCount: professorProfiles.length,
+    };
+  }
+
+  async calculateWindow(
+    asOf: Date,
+    snapshotRevision = 1,
+  ): Promise<FrozenSnapshotResult> {
+    return (
+      await this.calculateWindowWithMetadata(asOf, snapshotRevision)
+    ).snapshot;
+  }
+
+  private async nextSnapshotRevision(asOf: Date): Promise<number> {
+    const bounds = calculateOpportunityWindowBounds(asOf);
+    const windows = await this.dependencies.repository.listWindows();
+    return (
+      windows.reduce(
+        (maximum, window) =>
+          window.configurationVersion ===
+            STORY_OPPORTUNITY_CONFIGURATION_VERSION &&
+          window.windowStart === bounds.windowStart.toISOString() &&
+          window.windowEnd === bounds.windowEnd.toISOString()
+            ? Math.max(maximum, window.snapshotRevision)
+            : maximum,
+        0,
+      ) + 1
     );
+  }
+
+  async discoverToday(): Promise<ManualStoryDiscoveryResult> {
+    if (this.discoveryInProgress) {
+      throw new OpportunityCommandError(
+        "STORY_DISCOVERY_ALREADY_RUNNING",
+        "Story discovery is already running. Wait for the current run to finish.",
+        409,
+      );
+    }
+
+    this.discoveryInProgress = true;
+    try {
+      const asOf = this.dependencies.now();
+      let ingestion: StoryIngestionResult;
+      try {
+        ingestion = await (
+          this.dependencies.runStoryIngestion ??
+          (() => runScrape({ ignoreSourceCache: true }))
+        )();
+      } catch (error) {
+        throw new OpportunityCommandError(
+          "STORY_DISCOVERY_INGESTION_FAILED",
+          "Story discovery could not collect configured Sources. Check Source availability and retry.",
+          502,
+        );
+      }
+
+      if (ingestion.status === "running") {
+        throw new OpportunityCommandError(
+          "STORY_DISCOVERY_ALREADY_RUNNING",
+          "Source collection is already running. Wait for the current run to finish.",
+          409,
+        );
+      }
+      if (
+        ingestion.status !== "completed" &&
+        ingestion.status !== "partial"
+      ) {
+        throw new OpportunityCommandError(
+          "STORY_DISCOVERY_INGESTION_FAILED",
+          "Story discovery could not collect configured Sources. Check Source availability and retry.",
+          502,
+        );
+      }
+
+      const snapshotRevision = await this.nextSnapshotRevision(asOf);
+      const { snapshot, professorProfileCount } =
+        await this.calculateWindowWithMetadata(asOf, snapshotRevision);
+      const summary = ingestion.summary;
+      return {
+        ...snapshot,
+        ingestion: {
+          status: ingestion.status,
+          message: ingestion.message,
+          configuredSourceCount: summary?.totalFeeds ?? 0,
+          successfulSourceCount: summary?.successfulFeeds ?? 0,
+          failedSourceCount: summary?.failedFeeds ?? 0,
+          articlesCollected:
+            summary?.articlesCollected ?? ingestion.articlesFound,
+          articlesSaved: ingestion.articlesAdded,
+          duplicatesSkipped: summary?.duplicatesSkipped ?? 0,
+        },
+        professorProfileCount,
+        professorMatchingAvailable: professorProfileCount > 0,
+      };
+    } finally {
+      this.discoveryInProgress = false;
+    }
   }
 
   listWindows(): Promise<StoryOpportunityWindow[]> {

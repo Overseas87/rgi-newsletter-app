@@ -17,6 +17,16 @@ type OpportunityPayload = {
   };
 };
 
+type DiscoveryPayload = {
+  ingestion: {
+    articlesSaved: number;
+    duplicatesSkipped: number;
+  };
+  opportunities: Array<{
+    primaryEvidence: { headline: string };
+  }>;
+};
+
 async function emulatorIdToken(
   email: string,
   password: string,
@@ -173,6 +183,13 @@ test("an allowlisted editor completes the real Firestore-backed selection workfl
   expect(await writesDisabled.json()).toMatchObject({
     code: "STORY_OPPORTUNITIES_WRITES_DISABLED",
   });
+  const discoveryDisabled = await disabledApi.post(
+    "/api/opportunity-windows/discover",
+  );
+  expect(discoveryDisabled.status()).toBe(403);
+  expect(await discoveryDisabled.json()).toMatchObject({
+    code: "STORY_OPPORTUNITIES_WRITES_DISABLED",
+  });
   await disabledApi.dispose();
 
   const readOnlyApi = await requestFactory.newContext({
@@ -185,6 +202,13 @@ test("an allowlisted editor completes the real Firestore-backed selection workfl
   );
   expect(readOnlyWrite.status()).toBe(403);
   expect(await readOnlyWrite.json()).toMatchObject({
+    code: "READ_ONLY_STARTUP",
+  });
+  const readOnlyDiscovery = await readOnlyApi.post(
+    "/api/opportunity-windows/discover",
+  );
+  expect(readOnlyDiscovery.status()).toBe(403);
+  expect(await readOnlyDiscovery.json()).toMatchObject({
     code: "READ_ONLY_STARTUP",
   });
   await readOnlyApi.dispose();
@@ -202,16 +226,37 @@ test("an allowlisted editor completes the real Firestore-backed selection workfl
     page.getByText("No calculated opportunity window"),
   ).toBeVisible();
 
-  await page
-    .getByLabel("Calculate selected as-of time")
-    .fill("2026-07-20T11:00");
-  await page.getByTestId("calculate-opportunity-window").click();
+  const discoveryResponsePromise = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      response.url().endsWith("/api/opportunity-windows/discover"),
+  );
+  await page.getByTestId("find-todays-stories").click();
+  await expect(page.getByTestId("story-discovery-loading")).toBeVisible();
+  const discoveryResponse = await discoveryResponsePromise;
+  expect(discoveryResponse.status()).toBe(201);
+  const discoveryPayload = (await discoveryResponse.json()) as DiscoveryPayload;
+  expect(discoveryPayload.ingestion).toMatchObject({
+    articlesSaved: 1,
+    duplicatesSkipped: 1,
+  });
+  expect(discoveryPayload.opportunities).toHaveLength(1);
+  expect(discoveryPayload.opportunities[0]?.primaryEvidence.headline).toBe(
+    "Leadership culture and organizational resilience face an urgent institutional test",
+  );
+
+  await expect(page.getByTestId("story-discovery-success")).toContainText(
+    "Today’s shortlist is ready",
+  );
 
   await expect(page.getByTestId("frozen-window-summary")).toContainText(
-    "3 qualifying stories",
+    "1 qualifying story",
   );
   await expect(
-    page.getByText("Leadership systems face a new test", { exact: true }),
+    page.getByText(
+      "Leadership culture and organizational resilience face an urgent institutional test",
+      { exact: true },
+    ),
   ).toBeVisible();
   await expect(
     page.getByText("Below-threshold fixture remains outside the shortlist", {
@@ -222,9 +267,12 @@ test("an allowlisted editor completes the real Firestore-backed selection workfl
   await page.goto("/");
   await expect(page.getByTestId("editor-auth-signed-in")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
-  await expect(page.getByTestId("overview-opportunity-count")).toHaveText("3");
+  await expect(page.getByTestId("overview-opportunity-count")).toHaveText("1");
   await expect(
-    page.getByText("Leadership systems face a new test", { exact: true }),
+    page.getByText(
+      "Leadership culture and organizational resilience face an urgent institutional test",
+      { exact: true },
+    ),
   ).toBeVisible();
   await page.getByTestId("overview-review-opportunities").click();
 

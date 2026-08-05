@@ -256,10 +256,16 @@ async function mockApi(
     | "reads-disabled"
     | "error-once"
     | "slow"
-    | "profile-conflict" = "normal",
+    | "profile-conflict"
+    | "discovery-success"
+    | "discovery-no-professors"
+    | "discovery-empty"
+    | "discovery-error" = "normal",
 ) {
   let currentOpportunity = structuredClone(opportunities[0]);
   let currentWindowRequests = 0;
+  let discoveryRequests = 0;
+  let discoveryCompleted = false;
   await page.route("**/api/**", async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
@@ -287,6 +293,60 @@ async function mockApi(
     }
     if (path === "/api/opportunity-windows/config")
       return fulfillJson(route, { readsEnabled: true, writesEnabled: true });
+    if (
+      path === "/api/opportunity-windows/discover" &&
+      request.method() === "POST"
+    ) {
+      discoveryRequests += 1;
+      if (mode === "discovery-no-professors")
+        await new Promise((resolve) => setTimeout(resolve, 500));
+      if (mode === "discovery-error")
+        return fulfillJson(
+          route,
+          {
+            error: "Configured Sources could not be collected.",
+            code: "STORY_DISCOVERY_INGESTION_FAILED",
+            retryable: false,
+            userMessage:
+              "Configured Sources could not be collected. The existing shortlist was not changed.",
+          },
+          502,
+        );
+      discoveryCompleted = true;
+      const discoveredItems =
+        mode === "discovery-empty"
+          ? []
+          : mode === "discovery-no-professors"
+            ? opportunities.map((item) => ({
+                ...item,
+                professorMatches: [],
+              }))
+            : opportunities;
+      const discoveredWindow = {
+        ...windowSnapshot,
+        opportunityCount: discoveredItems.length,
+      };
+      return fulfillJson(route, {
+        created: true,
+        window: discoveredWindow,
+        opportunities: discoveredItems,
+        ingestion: {
+          status: "completed",
+          message: "Configured Sources collected.",
+          configuredSourceCount: 5,
+          successfulSourceCount: 5,
+          failedSourceCount: 0,
+          articlesCollected: 8,
+          articlesSaved: discoveredItems.length,
+          duplicatesSkipped: 2,
+        },
+        professorProfileCount:
+          mode === "discovery-no-professors" ? 0 : 4,
+        professorMatchingAvailable: mode !== "discovery-no-professors",
+        readsEnabled: true,
+        writesEnabled: true,
+      });
+    }
     if (path === "/api/opportunity-windows/current") {
       currentWindowRequests += 1;
       if (mode === "slow")
@@ -323,6 +383,35 @@ async function mockApi(
           readsEnabled: true,
           writesEnabled: true,
         });
+      if (mode.startsWith("discovery-") && !discoveryCompleted)
+        return fulfillJson(route, {
+          window: null,
+          items: [],
+          total: 0,
+          readsEnabled: true,
+          writesEnabled: true,
+        });
+      if (mode.startsWith("discovery-") && discoveryCompleted) {
+        const discoveredItems =
+          mode === "discovery-empty"
+            ? []
+            : mode === "discovery-no-professors"
+              ? opportunities.map((item) => ({
+                  ...item,
+                  professorMatches: [],
+                }))
+              : opportunities;
+        return fulfillJson(route, {
+          window: {
+            ...windowSnapshot,
+            opportunityCount: discoveredItems.length,
+          },
+          items: discoveredItems,
+          total: discoveredItems.length,
+          readsEnabled: true,
+          writesEnabled: true,
+        });
+      }
       if (mode === "empty")
         return fulfillJson(route, {
           window: { ...windowSnapshot, opportunityCount: 0 },
@@ -407,6 +496,9 @@ async function mockApi(
     }
     return fulfillJson(route, {});
   });
+  return {
+    discoveryRequestCount: () => discoveryRequests,
+  };
 }
 
 test("Overview presents the frozen shortlist without changing its order", async ({
@@ -835,6 +927,65 @@ test("editor reviews a frozen shortlist and completes a manual professor selecti
   await expect(page.getByText(/Actor: browser-fixture-editor/)).toBeVisible();
   await expect(page.getByText("Intake", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Draft", { exact: true })).toHaveCount(0);
+});
+
+test("manual story discovery exposes one guarded run, refreshes the shortlist, and explains an empty Professor Library", async ({
+  page,
+}) => {
+  const api = await mockApi(page, "discovery-no-professors");
+  await page.goto("/opportunities");
+
+  await expect(
+    page.getByText("No calculated opportunity window"),
+  ).toBeVisible();
+  const action = page.getByTestId("find-todays-stories");
+  await expect(action).toHaveText("Find today’s stories");
+  await action.click();
+  await expect(action).toBeDisabled();
+  await expect(page.getByTestId("story-discovery-loading")).toContainText(
+    "removing duplicates",
+  );
+  await action.evaluate((button: HTMLButtonElement) => button.click());
+
+  await expect(page.getByTestId("story-discovery-success")).toContainText(
+    "Today’s shortlist is ready",
+  );
+  await expect(page.getByTestId("frozen-window-summary")).toContainText(
+    "2 qualifying stories",
+  );
+  await expect(
+    page.getByText("Leadership systems face a new test", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByTestId("professor-library-empty-notice")).toContainText(
+    "profiles before matching",
+  );
+  expect(api.discoveryRequestCount()).toBe(1);
+});
+
+test("manual story discovery distinguishes valid empty and recoverable error states", async ({
+  page,
+}) => {
+  await mockApi(page, "discovery-empty");
+  await page.goto("/opportunities");
+  await page.getByTestId("find-todays-stories").click();
+  await expect(page.getByTestId("story-discovery-empty")).toContainText(
+    "no stories qualified",
+  );
+  await expect(
+    page.getByRole("heading", { name: "No stories qualified", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByTestId("story-discovery-empty")).toContainText(
+    "no filler was added",
+  );
+
+  await page.unrouteAll();
+  await mockApi(page, "discovery-error");
+  await page.reload();
+  await page.getByTestId("find-todays-stories").click();
+  await expect(page.getByTestId("story-discovery-error")).toContainText(
+    "existing shortlist was not changed",
+  );
+  await expect(page.getByTestId("find-todays-stories")).toBeEnabled();
 });
 
 test("weak selection requires a substantive editor reason", async ({

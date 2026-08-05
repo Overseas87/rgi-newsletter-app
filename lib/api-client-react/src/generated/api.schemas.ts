@@ -569,6 +569,44 @@ export interface CalculateStoryOpportunityWindowResponse {
   writesEnabled: boolean;
 }
 
+export type StoryDiscoveryIngestionSummaryStatus =
+  (typeof StoryDiscoveryIngestionSummaryStatus)[keyof typeof StoryDiscoveryIngestionSummaryStatus];
+
+export const StoryDiscoveryIngestionSummaryStatus = {
+  completed: "completed",
+  partial: "partial",
+} as const;
+
+export interface StoryDiscoveryIngestionSummary {
+  status: StoryDiscoveryIngestionSummaryStatus;
+  message: string;
+  /** @minimum 0 */
+  configuredSourceCount: number;
+  /** @minimum 0 */
+  successfulSourceCount: number;
+  /** @minimum 0 */
+  failedSourceCount: number;
+  /** @minimum 0 */
+  articlesCollected: number;
+  /** @minimum 0 */
+  articlesSaved: number;
+  /** @minimum 0 */
+  duplicatesSkipped: number;
+}
+
+export interface DiscoverStoryOpportunitiesResponse {
+  created: boolean;
+  window: StoryOpportunityWindow;
+  /** @maxItems 15 */
+  opportunities: StoryOpportunity[];
+  ingestion: StoryDiscoveryIngestionSummary;
+  /** @minimum 0 */
+  professorProfileCount: number;
+  professorMatchingAvailable: boolean;
+  readsEnabled: boolean;
+  writesEnabled: boolean;
+}
+
 export interface SelectStoryOpportunityProfessorBody {
   /** @pattern ^[A-Za-z0-9_-]{8,128}$ */
   professorId: string;

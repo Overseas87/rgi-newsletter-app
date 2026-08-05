@@ -25,6 +25,7 @@ import type {
   CreateSourceBody,
   DashboardSummary,
   DigestArticle,
+  DiscoverStoryOpportunitiesResponse,
   ErrorResponse,
   GenerateDigestBody,
   HealthStatus,
@@ -1198,6 +1199,106 @@ export const useCalculateStoryOpportunityWindow = <
   return useMutation(
     getCalculateStoryOpportunityWindowMutationOptions(options),
   );
+};
+
+/**
+ * Reuses the canonical source adapter, article deduplication, RGI scoring, frozen-window selection, and professor matching pipeline. A suggestion never selects or approves a professor.
+ * @summary Collect configured Sources and create today's ranked Story Opportunity shortlist
+ */
+export const getDiscoverStoryOpportunitiesUrl = () => {
+  return `/api/opportunity-windows/discover`;
+};
+
+export const discoverStoryOpportunities = async (
+  options?: RequestInit,
+): Promise<DiscoverStoryOpportunitiesResponse> => {
+  return customFetch<DiscoverStoryOpportunitiesResponse>(
+    getDiscoverStoryOpportunitiesUrl(),
+    {
+      ...options,
+      method: "POST",
+    },
+  );
+};
+
+export const getDiscoverStoryOpportunitiesMutationOptions = <
+  TError = ErrorType<
+    | InternalEditorUnauthorizedResponse
+    | InternalEditorForbiddenResponse
+    | ErrorResponse
+    | InternalEditorAuthUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof discoverStoryOpportunities>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof discoverStoryOpportunities>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = ["discoverStoryOpportunities"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof discoverStoryOpportunities>>,
+    void
+  > = () => {
+    return discoverStoryOpportunities(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DiscoverStoryOpportunitiesMutationResult = NonNullable<
+  Awaited<ReturnType<typeof discoverStoryOpportunities>>
+>;
+
+export type DiscoverStoryOpportunitiesMutationError = ErrorType<
+  | InternalEditorUnauthorizedResponse
+  | InternalEditorForbiddenResponse
+  | ErrorResponse
+  | InternalEditorAuthUnavailableResponse
+>;
+
+/**
+ * @summary Collect configured Sources and create today's ranked Story Opportunity shortlist
+ */
+export const useDiscoverStoryOpportunities = <
+  TError = ErrorType<
+    | InternalEditorUnauthorizedResponse
+    | InternalEditorForbiddenResponse
+    | ErrorResponse
+    | InternalEditorAuthUnavailableResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof discoverStoryOpportunities>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof discoverStoryOpportunities>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getDiscoverStoryOpportunitiesMutationOptions(options));
 };
 
 /**

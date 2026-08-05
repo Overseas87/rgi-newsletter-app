@@ -33,6 +33,9 @@ for (const name of Object.keys(inheritedEnvironment)) {
     name === "ADMIN_API_KEY" ||
     name === "FIREBASE_SERVICE_ACCOUNT_JSON" ||
     name === "GOOGLE_APPLICATION_CREDENTIALS" ||
+    name === "OPENAI_API_KEY" ||
+    name === "AI_INTEGRATIONS_ANTHROPIC_API_KEY" ||
+    name === "ANTHROPIC_API_KEY" ||
     /^VITE_.*ADMIN.*KEY$/i.test(name)
   ) {
     delete inheritedEnvironment[name];
@@ -79,6 +82,18 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   webServer: [
+    {
+      command:
+        "pnpm --filter @workspace/api-server exec tsx scripts/story-discovery-feed-fixture.ts",
+      cwd: workspaceRoot,
+      env: {
+        ...inheritedEnvironment,
+        RGI_E2E_FEED_PORT: "3913",
+      },
+      url: "http://127.0.0.1:3913/healthz",
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
     apiWebServer("3013", {
       STORY_OPPORTUNITIES_READS_ENABLED: "true",
       STORY_OPPORTUNITIES_WRITES_ENABLED: "true",

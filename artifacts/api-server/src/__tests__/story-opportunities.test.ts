@@ -410,6 +410,124 @@ test("fewer than 15 qualifying stories are returned without padding and frozen e
   );
 });
 
+test("Professor Fit cannot influence the finalized 15-story RGI shortlist", () => {
+  const topics = [
+    "Geopolitics & Global Power",
+    "Wars, Conflict & Security",
+    "Defense & Military",
+    "Policy, Regulation & Governance",
+    "Industrial Policy",
+    "Economics & Macroeconomics",
+    "Currency & Monetary Policy",
+    "Trade & Tariffs",
+    "Finance & Markets",
+    "Banking & Credit",
+    "Business Strategy & Corporations",
+    "Leadership & Organizations",
+    "Corporate Governance",
+    "Operations & Manufacturing",
+    "Venture & Startups",
+    "Public Health",
+  ] as const;
+  const candidates = topics.map((topic, index) =>
+    article(index + 1, {
+      relevancyScore: 10 - index / 10,
+      sourceName: `Invariant Source ${index + 1}`,
+      topicTags: [topic],
+    }),
+  );
+  const storySixteenProfile = profile("prof_story_16", {
+    expertiseTags: [topics[15]],
+    researchInterests: [topics[15]],
+    professionalExperienceTags: [topics[15]],
+    topicInterests: [topics[15]],
+    publicationTopicTags: [topics[15]],
+    regions: [topics[15]],
+  });
+
+  const storySixteenAlone = build([candidates[15]!], [storySixteenProfile]);
+  assert.equal(storySixteenAlone.opportunities[0]?.primaryArticleId, 16);
+  assert.equal(
+    storySixteenAlone.opportunities[0]?.professorMatches[0]?.totalFitScore,
+    100,
+  );
+  assert.equal(
+    storySixteenAlone.opportunities[0]?.professorMatches[0]?.label,
+    "strong",
+  );
+
+  const withoutProfiles = build(candidates);
+  let matcherInvocationCount = 0;
+  const trackedProfile = { ...storySixteenProfile };
+  // matchProfessors reads a profile ID once for each opportunity it receives.
+  // Tracking that read proves matching sees the finalized 15, not all 16.
+  Object.defineProperty(trackedProfile, "id", {
+    configurable: true,
+    enumerable: true,
+    get: () => {
+      matcherInvocationCount += 1;
+      return storySixteenProfile.id;
+    },
+  });
+  const withProfiles = build(candidates, [trackedProfile]);
+
+  const expectedArticleIds = Array.from({ length: 15 }, (_, index) => index + 1);
+  const expectedRgiScores = candidates
+    .slice(0, 15)
+    .map((candidate) =>
+      normalizeRgiRelevance(Number(candidate.relevancyScore)),
+    );
+  const shortlistArticleIds = (snapshot: typeof withoutProfiles) =>
+    snapshot.opportunities.map(
+      (opportunity) => opportunity.primaryArticleId,
+    );
+  const shortlistOpportunityIds = (snapshot: typeof withoutProfiles) =>
+    snapshot.opportunities.map((opportunity) => opportunity.id);
+  const shortlistRgiScores = (snapshot: typeof withoutProfiles) =>
+    snapshot.opportunities.map(
+      (opportunity) => opportunity.normalizedRgiRelevanceScore,
+    );
+
+  assert.equal(withoutProfiles.window.qualifyingArticleCount, 16);
+  assert.equal(withoutProfiles.window.opportunityCount, 15);
+  assert.deepEqual(shortlistArticleIds(withoutProfiles), expectedArticleIds);
+  assert.deepEqual(shortlistRgiScores(withoutProfiles), expectedRgiScores);
+  assert.deepEqual(
+    shortlistArticleIds(withProfiles),
+    shortlistArticleIds(withoutProfiles),
+  );
+  assert.deepEqual(
+    shortlistOpportunityIds(withProfiles),
+    shortlistOpportunityIds(withoutProfiles),
+  );
+  assert.deepEqual(
+    shortlistRgiScores(withProfiles),
+    shortlistRgiScores(withoutProfiles),
+  );
+  assert.equal(shortlistArticleIds(withProfiles).includes(16), false);
+  assert.equal(matcherInvocationCount, 15);
+  assert.ok(
+    withProfiles.opportunities.every(
+      (opportunity) => opportunity.professorMatches.length === 1,
+    ),
+  );
+  assert.ok(
+    withProfiles.opportunities.some(
+      (opportunity) => opportunity.professorMatches[0]?.label === "weak",
+    ),
+  );
+  for (const snapshot of [withoutProfiles, withProfiles]) {
+    assert.ok(
+      snapshot.opportunities.every(
+        (opportunity) =>
+          opportunity.selectedProfessor === null &&
+          opportunity.selectionHistory.length === 0 &&
+          opportunity.workflowState === "shortlisted",
+      ),
+    );
+  }
+});
+
 test("taxonomy distinguishes canonical, alias, parent-child, and unknown terms", () => {
   assert.equal(
     resolveTaxonomyTerm("Leadership & Organizations").canonicalSlug,
@@ -943,4 +1061,83 @@ test("deterministic snapshot creation is idempotent and never mutates the frozen
     (await repository.getWindow(created.window.id))?.snapshotRevision,
     1,
   );
+});
+
+test("manual discovery reuses ingestion, advances frozen revisions, ranks by RGI relevance, and tolerates an empty Professor Library", async () => {
+  const repository = new MemoryStoryOpportunityRepository();
+  let ingestionCalls = 0;
+  const service = new StoryOpportunityService({
+    repository,
+    loadArticles: async () => [
+      article(1, { relevancyScore: 7.2 }),
+      article(2, { relevancyScore: 9.1 }),
+    ],
+    loadProfessorProfiles: async () => [],
+    runStoryIngestion: async () => {
+      ingestionCalls += 1;
+      return {
+        status: "completed",
+        message: "Configured Sources collected.",
+        articlesFound: 2,
+        articlesAdded: 2,
+      };
+    },
+    now: () => AS_OF,
+  });
+
+  const first = await service.discoverToday();
+  assert.equal(ingestionCalls, 1);
+  assert.equal(first.created, true);
+  assert.equal(first.window.snapshotRevision, 1);
+  assert.deepEqual(
+    first.opportunities.map((opportunity) => opportunity.primaryArticleId),
+    [2, 1],
+  );
+  assert.equal(first.opportunities.length, 2);
+  assert.ok(
+    first.opportunities.every(
+      (opportunity) => opportunity.professorMatches.length === 0,
+    ),
+  );
+  assert.equal(first.professorProfileCount, 0);
+  assert.equal(first.professorMatchingAvailable, false);
+  assert.equal(first.ingestion.articlesSaved, 2);
+
+  const second = await service.discoverToday();
+  assert.equal(ingestionCalls, 2);
+  assert.equal(second.window.snapshotRevision, 2);
+  assert.notEqual(second.window.id, first.window.id);
+});
+
+test("manual discovery rejects a repeated request while the first run is active", async () => {
+  let releaseIngestion: (() => void) | undefined;
+  const ingestionPending = new Promise<void>((resolve) => {
+    releaseIngestion = resolve;
+  });
+  const service = new StoryOpportunityService({
+    repository: new MemoryStoryOpportunityRepository(),
+    loadArticles: async () => [article(1)],
+    loadProfessorProfiles: async () => [],
+    runStoryIngestion: async () => {
+      await ingestionPending;
+      return {
+        status: "completed",
+        message: "Configured Sources collected.",
+        articlesFound: 1,
+        articlesAdded: 1,
+      };
+    },
+    now: () => AS_OF,
+  });
+
+  const first = service.discoverToday();
+  await assert.rejects(
+    service.discoverToday(),
+    (error: unknown) =>
+      error instanceof OpportunityCommandError &&
+      error.code === "STORY_DISCOVERY_ALREADY_RUNNING" &&
+      error.status === 409,
+  );
+  releaseIngestion?.();
+  await first;
 });

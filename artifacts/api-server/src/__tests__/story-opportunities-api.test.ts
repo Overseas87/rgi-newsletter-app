@@ -407,3 +407,142 @@ test("protected API is fail-closed, feature-gated, idempotent, and validates sel
     restore("RGI_READ_ONLY_STARTUP", previous.readOnly);
   }
 });
+
+test("manual discovery is authorized, single-flight, refreshes the current shortlist, and reports an empty Professor Library", async () => {
+  const previous = {
+    admin: process.env.ADMIN_API_KEY,
+    reads: process.env.STORY_OPPORTUNITIES_READS_ENABLED,
+    writes: process.env.STORY_OPPORTUNITIES_WRITES_ENABLED,
+    readOnly: process.env.RGI_READ_ONLY_STARTUP,
+  };
+  let ingestionCalls = 0;
+  let releaseFirstRun: (() => void) | undefined;
+  let signalFirstRunStarted: (() => void) | undefined;
+  const firstRunStarted = new Promise<void>((resolve) => {
+    signalFirstRunStarted = resolve;
+  });
+  const firstRunPending = new Promise<void>((resolve) => {
+    releaseFirstRun = resolve;
+  });
+  let failIngestion = false;
+  const repository = new MemoryStoryOpportunityRepository();
+  const service = new StoryOpportunityService({
+    repository,
+    loadArticles: async () => [testArticle],
+    loadProfessorProfiles: async () => [],
+    runStoryIngestion: async () => {
+      ingestionCalls += 1;
+      if (ingestionCalls === 1) {
+        signalFirstRunStarted?.();
+        await firstRunPending;
+      }
+      if (failIngestion) {
+        return {
+          status: "failed",
+          message: "Configured Sources were unavailable.",
+          articlesFound: 0,
+          articlesAdded: 0,
+        };
+      }
+      return {
+        status: "completed",
+        message: "Configured Sources collected.",
+        articlesFound: 1,
+        articlesAdded: 1,
+      };
+    },
+    now: () => new Date("2026-07-20T15:00:00.000Z"),
+  });
+  const app = express();
+  app.use(express.json());
+  app.use("/api", createStoryOpportunitiesRouter(service));
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise<void>((resolve, reject) => {
+    server.once("listening", resolve);
+    server.once("error", reject);
+  });
+  const port = (server.address() as AddressInfo).port;
+  const base = `http://127.0.0.1:${port}/api`;
+  const authorized = {
+    "x-admin-api-key": "discovery-secret",
+    "content-type": "application/json",
+  };
+
+  try {
+    process.env.ADMIN_API_KEY = "discovery-secret";
+    process.env.STORY_OPPORTUNITIES_READS_ENABLED = "true";
+    process.env.STORY_OPPORTUNITIES_WRITES_ENABLED = "true";
+    process.env.RGI_READ_ONLY_STARTUP = "false";
+
+    let response = await fetch(`${base}/opportunity-windows/discover`, {
+      method: "POST",
+    });
+    assert.equal(response.status, 401);
+
+    process.env.STORY_OPPORTUNITIES_WRITES_ENABLED = "false";
+    response = await fetch(`${base}/opportunity-windows/discover`, {
+      method: "POST",
+      headers: authorized,
+    });
+    assert.equal(response.status, 403);
+    assert.equal(
+      (await responseJson(response)).code,
+      "STORY_OPPORTUNITIES_WRITES_DISABLED",
+    );
+
+    process.env.STORY_OPPORTUNITIES_WRITES_ENABLED = "true";
+    const firstResponse = fetch(`${base}/opportunity-windows/discover`, {
+      method: "POST",
+      headers: authorized,
+    });
+    await firstRunStarted;
+    response = await fetch(`${base}/opportunity-windows/discover`, {
+      method: "POST",
+      headers: authorized,
+    });
+    assert.equal(response.status, 409);
+    assert.equal(
+      (await responseJson(response)).code,
+      "STORY_DISCOVERY_ALREADY_RUNNING",
+    );
+
+    releaseFirstRun?.();
+    response = await firstResponse;
+    assert.equal(response.status, 201);
+    const discovered = await responseJson(response);
+    assert.equal(discovered.opportunities.length, 1);
+    assert.equal(discovered.professorProfileCount, 0);
+    assert.equal(discovered.professorMatchingAvailable, false);
+    assert.equal(discovered.opportunities[0].professorMatches.length, 0);
+
+    response = await fetch(`${base}/opportunity-windows/current`, {
+      headers: authorized,
+    });
+    assert.equal(response.status, 200);
+    const current = await responseJson(response);
+    assert.equal(current.window.id, discovered.window.id);
+    assert.equal(current.items.length, 1);
+
+    failIngestion = true;
+    response = await fetch(`${base}/opportunity-windows/discover`, {
+      method: "POST",
+      headers: authorized,
+    });
+    assert.equal(response.status, 502);
+    assert.equal(
+      (await responseJson(response)).code,
+      "STORY_DISCOVERY_INGESTION_FAILED",
+    );
+  } finally {
+    releaseFirstRun?.();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    const restore = (key: string, value: string | undefined) =>
+      value === undefined
+        ? delete process.env[key]
+        : void (process.env[key] = value);
+    restore("ADMIN_API_KEY", previous.admin);
+    restore("STORY_OPPORTUNITIES_READS_ENABLED", previous.reads);
+    restore("STORY_OPPORTUNITIES_WRITES_ENABLED", previous.writes);
+    restore("RGI_READ_ONLY_STARTUP", previous.readOnly);
+  }
+});

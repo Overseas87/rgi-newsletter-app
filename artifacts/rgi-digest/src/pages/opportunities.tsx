@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import {
   getGetCurrentStoryOpportunityWindowQueryKey,
   useCalculateStoryOpportunityWindow,
+  useDiscoverStoryOpportunities,
   useGetCurrentStoryOpportunityWindow,
   useGetStoryOpportunityConfig,
   type StoryOpportunity,
@@ -11,9 +12,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   AlertCircle,
   CalendarClock,
+  CheckCircle2,
   Filter,
+  Loader2,
   LockKeyhole,
   RefreshCw,
+  Search,
   Snowflake,
 } from "lucide-react";
 import { OpportunityCard } from "@/components/opportunity-card";
@@ -32,6 +36,13 @@ import { useToast } from "@/hooks/use-toast";
 import { userSafeErrorMessage } from "@/lib/api-error";
 
 type StateFilter = "all" | StoryOpportunity["workflowState"];
+
+type DiscoveryFeedback = {
+  kind: "success" | "empty" | "error";
+  title: string;
+  description: string;
+  professorLibraryEmpty?: boolean;
+};
 
 function eastern(value: string): string {
   const date = new Date(value);
@@ -69,10 +80,16 @@ export default function Opportunities() {
   const [search, setSearch] = useState("");
   const [stateFilter, setStateFilter] = useState<StateFilter>("all");
   const [asOf, setAsOf] = useState(defaultAsOf);
+  const [discoveryFeedback, setDiscoveryFeedback] =
+    useState<DiscoveryFeedback | null>(null);
+  const discoveryRequestInFlight = useRef(false);
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const current = useGetCurrentStoryOpportunityWindow();
   const config = useGetStoryOpportunityConfig();
+  const discover = useDiscoverStoryOpportunities({
+    mutation: { retry: false },
+  });
   const calculate = useCalculateStoryOpportunityWindow({
     mutation: { retry: false },
   });
@@ -94,6 +111,68 @@ export default function Opportunities() {
         .includes(query);
     });
   }, [items, search, stateFilter]);
+
+  const findTodaysStories = () => {
+    if (discoveryRequestInFlight.current || discover.isPending) return;
+    discoveryRequestInFlight.current = true;
+    setDiscoveryFeedback(null);
+    discover.mutate(undefined, {
+      onSuccess: async (result) => {
+        const count = result.opportunities.length;
+        const configuredSources = result.ingestion.configuredSourceCount;
+        const sourceSummary =
+          configuredSources === 0
+            ? "No active Sources were configured."
+            : `${result.ingestion.successfulSourceCount} of ${configuredSources} configured Sources completed successfully.`;
+        const partialSummary =
+          result.ingestion.failedSourceCount > 0
+            ? ` ${result.ingestion.failedSourceCount} Source${result.ingestion.failedSourceCount === 1 ? "" : "s"} reported an error; valid results were still ranked.`
+            : "";
+        const professorSummary = result.professorMatchingAvailable
+          ? " Professor suggestions were calculated separately and remain unapproved until an editor selects one."
+          : " Story discovery succeeded, but Professor Library profiles must be added before matching.";
+        const feedback: DiscoveryFeedback = {
+          kind: count === 0 ? "empty" : "success",
+          title:
+            count === 0
+              ? "Discovery completed — no stories qualified"
+              : "Today’s shortlist is ready",
+          description:
+            count === 0
+              ? `${sourceSummary}${partialSummary} No article met the frozen-window relevance and diversity rules, so no filler was added.${professorSummary}`
+              : `${count} valid opportunit${count === 1 ? "y was" : "ies were"} saved. ${sourceSummary}${partialSummary}${professorSummary}`,
+          professorLibraryEmpty: !result.professorMatchingAvailable,
+        };
+        setDiscoveryFeedback(feedback);
+        await queryClient.invalidateQueries({
+          queryKey: getGetCurrentStoryOpportunityWindowQueryKey(),
+        });
+        toast({
+          title: feedback.title,
+          description: `${count} ${count === 1 ? "opportunity" : "opportunities"} in the refreshed shortlist.`,
+        });
+      },
+      onError: (error) => {
+        const description = userSafeErrorMessage(
+          error,
+          "Today’s configured Sources could not be collected. No shortlist was changed.",
+        );
+        setDiscoveryFeedback({
+          kind: "error",
+          title: "Story discovery failed",
+          description,
+        });
+        toast({
+          title: "Story discovery failed",
+          description,
+          variant: "destructive",
+        });
+      },
+      onSettled: () => {
+        discoveryRequestInFlight.current = false;
+      },
+    });
+  };
 
   const calculateWindow = () => {
     const date = new Date(asOf);
@@ -192,6 +271,9 @@ export default function Opportunities() {
   const window = current.data?.window;
   const writesEnabled =
     config.data?.writesEnabled === true && current.data?.writesEnabled === true;
+  const professorLibraryEmpty =
+    items.length > 0 &&
+    items.every((opportunity) => opportunity.professorMatches.length === 0);
 
   return (
     <div className="space-y-6">
@@ -211,40 +293,136 @@ export default function Opportunities() {
             transparent Professor Fit.
           </p>
         </div>
-        <Card className="w-full xl:max-w-xl">
-          <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-end">
-            <div className="flex-1">
-              <label
-                htmlFor="opportunity-as-of"
-                className="text-xs font-medium"
+        <Card className="w-full xl:max-w-xl" data-testid="story-discovery-card">
+          <CardContent className="space-y-4 p-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-sm font-semibold">Refresh today’s shortlist</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Collect configured Sources, deduplicate and score articles,
+                  then calculate Professor Fit.
+                </p>
+              </div>
+              <Button
+                onClick={findTodaysStories}
+                disabled={
+                  !writesEnabled || discover.isPending || calculate.isPending
+                }
+                className="shrink-0 sm:self-start"
+                data-testid="find-todays-stories"
               >
-                Calculate selected as-of time
-              </label>
-              <Input
-                id="opportunity-as-of"
-                type="datetime-local"
-                value={asOf}
-                onChange={(event) => setAsOf(event.target.value)}
-                disabled={!writesEnabled || calculate.isPending}
-              />
+                {discover.isPending ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Search className="mr-2 h-4 w-4" />
+                )}
+                {discover.isPending
+                  ? "Finding today’s stories…"
+                  : "Find today’s stories"}
+              </Button>
             </div>
-            <Button
-              onClick={calculateWindow}
-              disabled={!writesEnabled || calculate.isPending}
-              data-testid="calculate-opportunity-window"
-            >
-              <CalendarClock className="mr-2 h-4 w-4" />
-              {calculate.isPending ? "Calculating…" : "Calculate window"}
-            </Button>
+
+            {discover.isPending ? (
+              <div
+                className="rounded-md border border-blue-200 bg-blue-50 p-3 text-sm text-blue-950"
+                role="status"
+                aria-live="polite"
+                data-testid="story-discovery-loading"
+              >
+                <p className="font-medium">Finding today’s stories…</p>
+                <p className="mt-1 text-xs text-blue-900/80">
+                  Collecting configured Sources, removing duplicates, ranking
+                  by RGI relevance, and calculating separate Professor Fit.
+                </p>
+              </div>
+            ) : discoveryFeedback ? (
+              <div
+                className={
+                  discoveryFeedback.kind === "error"
+                    ? "rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm"
+                    : "rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-950"
+                }
+                role={discoveryFeedback.kind === "error" ? "alert" : "status"}
+                aria-live="polite"
+                data-testid={`story-discovery-${discoveryFeedback.kind}`}
+              >
+                <div className="flex items-start gap-2">
+                  {discoveryFeedback.kind === "error" ? (
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+                  ) : (
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+                  )}
+                  <div>
+                    <p className="font-medium">{discoveryFeedback.title}</p>
+                    <p className="mt-1 text-xs opacity-80">
+                      {discoveryFeedback.description}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ) : null}
+
+            <div className="border-t pt-3">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Advanced snapshot
+              </p>
+              <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-end">
+                <div className="flex-1">
+                  <label
+                    htmlFor="opportunity-as-of"
+                    className="text-xs font-medium"
+                  >
+                    Calculate selected as-of time
+                  </label>
+                  <Input
+                    id="opportunity-as-of"
+                    type="datetime-local"
+                    value={asOf}
+                    onChange={(event) => setAsOf(event.target.value)}
+                    disabled={
+                      !writesEnabled || calculate.isPending || discover.isPending
+                    }
+                  />
+                </div>
+                <Button
+                  variant="outline"
+                  onClick={calculateWindow}
+                  disabled={
+                    !writesEnabled || calculate.isPending || discover.isPending
+                  }
+                  data-testid="calculate-opportunity-window"
+                >
+                  <CalendarClock className="mr-2 h-4 w-4" />
+                  {calculate.isPending ? "Calculating…" : "Calculate window"}
+                </Button>
+              </div>
+            </div>
           </CardContent>
           {!writesEnabled ? (
             <p className="px-4 pb-4 text-xs text-muted-foreground">
-              Calculation and selection writes are disabled in this environment.
-              Existing frozen snapshots remain read-only.
+              Discovery, calculation, and selection writes are disabled in this
+              environment. Existing frozen snapshots remain read-only.
             </p>
           ) : null}
         </Card>
       </div>
+
+      {professorLibraryEmpty ||
+      discoveryFeedback?.professorLibraryEmpty === true ? (
+        <Card
+          className="border-amber-200 bg-amber-50/60"
+          data-testid="professor-library-empty-notice"
+        >
+          <CardContent className="p-4 text-sm text-amber-950">
+            <p className="font-medium">Professor matching needs profiles</p>
+            <p className="mt-1 text-xs text-amber-900/80">
+              Story discovery succeeded. Add Professor Library profiles before
+              matching; a future suggestion will still require explicit editor
+              selection and will never count as approval.
+            </p>
+          </CardContent>
+        </Card>
+      ) : null}
 
       {!window ? (
         <Card className="border-dashed">
@@ -254,9 +432,9 @@ export default function Opportunities() {
               No calculated opportunity window
             </h2>
             <p className="mx-auto mt-1 max-w-lg text-sm text-muted-foreground">
-              An authorized editor can explicitly calculate a selected as-of
-              window when Story Opportunity writes are enabled. Calculation
-              never triggers scraping.
+              An authorized editor can find today’s stories from the configured
+              Sources. The shortlist is ranked by RGI relevance, capped at 15,
+              and never padded with filler.
             </p>
             <Button asChild variant="outline" className="mt-4">
               <Link href="/feed">Review the live Intelligence Feed</Link>
@@ -294,7 +472,7 @@ export default function Opportunities() {
                 <p className="mt-1 text-sm font-medium">
                   {window.opportunityCount}{" "}
                   {window.opportunityCount < 15
-                    ? "qualifying stories (not padded)"
+                    ? `qualifying ${window.opportunityCount === 1 ? "story" : "stories"} (not padded)`
                     : "opportunities"}
                 </p>
               </div>
