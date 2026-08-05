@@ -274,6 +274,12 @@ async function main(): Promise<void> {
         region: "North America",
         restrictedTopics: ["Leadership & Organizations"],
       }),
+      professorProfile({
+        id: "prof_e2e_editor",
+        fullName: "Professor Editor Fixture",
+        topic: "Corporate Governance",
+        region: "Europe",
+      }),
     ];
     for (const profile of profiles) {
       batch.set(db.collection("professor_profiles").doc(profile.id), profile);

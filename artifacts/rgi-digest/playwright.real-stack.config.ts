@@ -70,7 +70,10 @@ function apiWebServer(port: string, overrides: Record<string, string>) {
 
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: "**/opportunities.real-stack.spec.ts",
+  testMatch: [
+    "**/opportunities.real-stack.spec.ts",
+    "**/professors.real-stack.spec.ts",
+  ],
   timeout: 120_000,
   fullyParallel: false,
   workers: 1,
@@ -97,6 +100,7 @@ export default defineConfig({
     apiWebServer("3013", {
       STORY_OPPORTUNITIES_READS_ENABLED: "true",
       STORY_OPPORTUNITIES_WRITES_ENABLED: "true",
+      PROFESSOR_LIBRARY_WRITES_ENABLED: "true",
       RGI_READ_ONLY_STARTUP: "false",
     }),
     apiWebServer("3014", {
@@ -107,6 +111,7 @@ export default defineConfig({
     apiWebServer("3015", {
       STORY_OPPORTUNITIES_READS_ENABLED: "true",
       STORY_OPPORTUNITIES_WRITES_ENABLED: "true",
+      PROFESSOR_LIBRARY_WRITES_ENABLED: "true",
       RGI_READ_ONLY_STARTUP: "true",
     }),
     {

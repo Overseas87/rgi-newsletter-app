@@ -37,8 +37,52 @@ export const GetScrapeStatusResponse = zod.object({
 /**
  * @summary Get Professor Library configuration
  */
+
+export const getProfessorLibraryConfigResponseMatchDimensionsItemWeightMin = 0;
+export const getProfessorLibraryConfigResponseMatchDimensionsItemWeightMax = 100;
+
+export const getProfessorLibraryConfigResponseMatchDimensionsMin = 6;
+export const getProfessorLibraryConfigResponseMatchDimensionsMax = 6;
+
+export const getProfessorLibraryConfigResponseLowCoverageWarningThresholdMin = 0;
+export const getProfessorLibraryConfigResponseLowCoverageWarningThresholdMax = 100;
+
 export const GetProfessorLibraryConfigResponse = zod.object({
   writesEnabled: zod.boolean(),
+  taxonomyVersion: zod.string().min(1),
+  taxonomyTerms: zod.array(
+    zod.object({
+      slug: zod.string().min(1),
+      label: zod.string().min(1),
+      aliases: zod.array(zod.string().min(1)),
+    }),
+  ),
+  matchDimensions: zod
+    .array(
+      zod.object({
+        key: zod.enum([
+          "core_expertise",
+          "research_and_teaching",
+          "experience_and_industries",
+          "topic_interests",
+          "publications_and_themes",
+          "regions_and_affiliations",
+        ]),
+        label: zod.string().min(1),
+        weight: zod
+          .number()
+          .min(getProfessorLibraryConfigResponseMatchDimensionsItemWeightMin)
+          .max(getProfessorLibraryConfigResponseMatchDimensionsItemWeightMax),
+        fields: zod.array(zod.string().min(1)).min(1),
+      }),
+    )
+    .min(getProfessorLibraryConfigResponseMatchDimensionsMin)
+    .max(getProfessorLibraryConfigResponseMatchDimensionsMax),
+  coverageCalculationVersion: zod.string().min(1),
+  lowCoverageWarningThreshold: zod
+    .number()
+    .min(getProfessorLibraryConfigResponseLowCoverageWarningThresholdMin)
+    .max(getProfessorLibraryConfigResponseLowCoverageWarningThresholdMax),
 });
 
 /**
@@ -53,253 +97,316 @@ export const ListProfessorProfilesQueryParams = zod.object({
     ),
 });
 
-export const listProfessorProfilesResponseItemsItemFullNameMax = 160;
+export const listProfessorProfilesResponseItemsItemOneFullNameMax = 160;
 
-export const listProfessorProfilesResponseItemsItemAcademicTitleMax = 160;
+export const listProfessorProfilesResponseItemsItemOneAcademicTitleMax = 160;
 
-export const listProfessorProfilesResponseItemsItemDepartmentMax = 160;
+export const listProfessorProfilesResponseItemsItemOneDepartmentMax = 160;
 
-export const listProfessorProfilesResponseItemsItemCoursesTaughtItemMax = 120;
+export const listProfessorProfilesResponseItemsItemOneCoursesTaughtItemMax = 120;
 
-export const listProfessorProfilesResponseItemsItemCoursesTaughtMax = 40;
+export const listProfessorProfilesResponseItemsItemOneCoursesTaughtMax = 40;
 
-export const listProfessorProfilesResponseItemsItemExpertiseTagsItemMax = 80;
+export const listProfessorProfilesResponseItemsItemOneExpertiseTagsItemMax = 80;
 
-export const listProfessorProfilesResponseItemsItemExpertiseTagsMax = 40;
+export const listProfessorProfilesResponseItemsItemOneExpertiseTagsMax = 40;
 
-export const listProfessorProfilesResponseItemsItemResearchInterestsItemMax = 160;
+export const listProfessorProfilesResponseItemsItemOneResearchInterestsItemMax = 160;
 
-export const listProfessorProfilesResponseItemsItemResearchInterestsMax = 40;
+export const listProfessorProfilesResponseItemsItemOneResearchInterestsMax = 40;
 
-export const listProfessorProfilesResponseItemsItemProfessionalExperienceTagsItemMax = 120;
+export const listProfessorProfilesResponseItemsItemOneProfessionalExperienceTagsItemMax = 120;
 
-export const listProfessorProfilesResponseItemsItemProfessionalExperienceTagsMax = 40;
+export const listProfessorProfilesResponseItemsItemOneProfessionalExperienceTagsMax = 40;
 
-export const listProfessorProfilesResponseItemsItemAcademicExperienceTagsItemMax = 120;
+export const listProfessorProfilesResponseItemsItemOneAcademicExperienceTagsItemMax = 120;
 
-export const listProfessorProfilesResponseItemsItemAcademicExperienceTagsMax = 40;
+export const listProfessorProfilesResponseItemsItemOneAcademicExperienceTagsMax = 40;
 
-export const listProfessorProfilesResponseItemsItemIndustriesItemMax = 80;
+export const listProfessorProfilesResponseItemsItemOneIndustriesItemMax = 80;
 
-export const listProfessorProfilesResponseItemsItemIndustriesMax = 30;
+export const listProfessorProfilesResponseItemsItemOneIndustriesMax = 30;
 
-export const listProfessorProfilesResponseItemsItemTopicInterestsItemMax = 120;
+export const listProfessorProfilesResponseItemsItemOneTopicInterestsItemMax = 120;
 
-export const listProfessorProfilesResponseItemsItemTopicInterestsMax = 40;
+export const listProfessorProfilesResponseItemsItemOneTopicInterestsMax = 40;
 
-export const listProfessorProfilesResponseItemsItemRegionsItemMax = 80;
+export const listProfessorProfilesResponseItemsItemOneRegionsItemMax = 80;
 
-export const listProfessorProfilesResponseItemsItemRegionsMax = 30;
+export const listProfessorProfilesResponseItemsItemOneRegionsMax = 30;
 
-export const listProfessorProfilesResponseItemsItemAffiliationsItemMax = 160;
+export const listProfessorProfilesResponseItemsItemOneAffiliationsItemMax = 160;
 
-export const listProfessorProfilesResponseItemsItemAffiliationsMax = 40;
+export const listProfessorProfilesResponseItemsItemOneAffiliationsMax = 40;
 
-export const listProfessorProfilesResponseItemsItemProfessionalBackgroundMax = 2000;
+export const listProfessorProfilesResponseItemsItemOneProfessionalBackgroundMax = 2000;
 
-export const listProfessorProfilesResponseItemsItemApprovedBioMax = 2000;
+export const listProfessorProfilesResponseItemsItemOneApprovedBioMax = 2000;
 
-export const listProfessorProfilesResponseItemsItemPublicationsItemMax = 240;
+export const listProfessorProfilesResponseItemsItemOnePublicationsItemMax = 240;
 
-export const listProfessorProfilesResponseItemsItemPublicationsMax = 40;
+export const listProfessorProfilesResponseItemsItemOnePublicationsMax = 40;
 
-export const listProfessorProfilesResponseItemsItemPublicationTopicTagsItemMax = 120;
+export const listProfessorProfilesResponseItemsItemOnePublicationTopicTagsItemMax = 120;
 
-export const listProfessorProfilesResponseItemsItemPublicationTopicTagsMax = 40;
+export const listProfessorProfilesResponseItemsItemOnePublicationTopicTagsMax = 40;
 
-export const listProfessorProfilesResponseItemsItemRecurringThemesItemMax = 120;
+export const listProfessorProfilesResponseItemsItemOneRecurringThemesItemMax = 120;
 
-export const listProfessorProfilesResponseItemsItemRecurringThemesMax = 40;
+export const listProfessorProfilesResponseItemsItemOneRecurringThemesMax = 40;
 
-export const listProfessorProfilesResponseItemsItemContactableTopicsItemMax = 120;
+export const listProfessorProfilesResponseItemsItemOneContactableTopicsItemMax = 120;
 
-export const listProfessorProfilesResponseItemsItemContactableTopicsMax = 40;
+export const listProfessorProfilesResponseItemsItemOneContactableTopicsMax = 40;
 
-export const listProfessorProfilesResponseItemsItemRestrictedTopicsItemMax = 120;
+export const listProfessorProfilesResponseItemsItemOneRestrictedTopicsItemMax = 120;
 
-export const listProfessorProfilesResponseItemsItemRestrictedTopicsMax = 40;
+export const listProfessorProfilesResponseItemsItemOneRestrictedTopicsMax = 40;
 
-export const listProfessorProfilesResponseItemsItemDoNotContactTopicsItemMax = 120;
+export const listProfessorProfilesResponseItemsItemOneDoNotContactTopicsItemMax = 120;
 
-export const listProfessorProfilesResponseItemsItemDoNotContactTopicsMax = 40;
+export const listProfessorProfilesResponseItemsItemOneDoNotContactTopicsMax = 40;
 
-export const listProfessorProfilesResponseItemsItemInstitutionalConflictsItemMax = 160;
+export const listProfessorProfilesResponseItemsItemOneInstitutionalConflictsItemMax = 160;
 
-export const listProfessorProfilesResponseItemsItemInstitutionalConflictsMax = 40;
+export const listProfessorProfilesResponseItemsItemOneInstitutionalConflictsMax = 40;
 
-export const listProfessorProfilesResponseItemsItemAffiliationConcernsItemMax = 160;
+export const listProfessorProfilesResponseItemsItemOneAffiliationConcernsItemMax = 160;
 
-export const listProfessorProfilesResponseItemsItemAffiliationConcernsMax = 40;
+export const listProfessorProfilesResponseItemsItemOneAffiliationConcernsMax = 40;
+
+export const listProfessorProfilesResponseItemsItemTwoProfileCoverageMin = 0;
+export const listProfessorProfilesResponseItemsItemTwoProfileCoverageMax = 100;
+
+export const listProfessorProfilesResponseItemsItemTwoCoveredDimensionsMax = 6;
+
+export const listProfessorProfilesResponseItemsItemTwoMissingDimensionsMax = 6;
 
 export const ListProfessorProfilesResponse = zod.object({
   items: zod.array(
-    zod.object({
-      id: zod.string(),
-      fullName: zod
-        .string()
-        .min(1)
-        .max(listProfessorProfilesResponseItemsItemFullNameMax),
-      academicTitle: zod
-        .string()
-        .min(1)
-        .max(listProfessorProfilesResponseItemsItemAcademicTitleMax),
-      department: zod
-        .string()
-        .min(1)
-        .max(listProfessorProfilesResponseItemsItemDepartmentMax),
-      coursesTaught: zod
-        .array(
-          zod
-            .string()
-            .max(listProfessorProfilesResponseItemsItemCoursesTaughtItemMax),
-        )
-        .max(listProfessorProfilesResponseItemsItemCoursesTaughtMax),
-      expertiseTags: zod
-        .array(
-          zod
-            .string()
-            .max(listProfessorProfilesResponseItemsItemExpertiseTagsItemMax),
-        )
-        .max(listProfessorProfilesResponseItemsItemExpertiseTagsMax),
-      researchInterests: zod
-        .array(
-          zod
-            .string()
-            .max(
-              listProfessorProfilesResponseItemsItemResearchInterestsItemMax,
-            ),
-        )
-        .max(listProfessorProfilesResponseItemsItemResearchInterestsMax),
-      professionalExperienceTags: zod
-        .array(
-          zod
-            .string()
-            .max(
-              listProfessorProfilesResponseItemsItemProfessionalExperienceTagsItemMax,
-            ),
-        )
-        .max(
-          listProfessorProfilesResponseItemsItemProfessionalExperienceTagsMax,
-        ),
-      academicExperienceTags: zod
-        .array(
-          zod
-            .string()
-            .max(
-              listProfessorProfilesResponseItemsItemAcademicExperienceTagsItemMax,
-            ),
-        )
-        .max(listProfessorProfilesResponseItemsItemAcademicExperienceTagsMax),
-      industries: zod
-        .array(
-          zod
-            .string()
-            .max(listProfessorProfilesResponseItemsItemIndustriesItemMax),
-        )
-        .max(listProfessorProfilesResponseItemsItemIndustriesMax),
-      topicInterests: zod
-        .array(
-          zod
-            .string()
-            .max(listProfessorProfilesResponseItemsItemTopicInterestsItemMax),
-        )
-        .max(listProfessorProfilesResponseItemsItemTopicInterestsMax),
-      regions: zod
-        .array(
-          zod
-            .string()
-            .max(listProfessorProfilesResponseItemsItemRegionsItemMax),
-        )
-        .max(listProfessorProfilesResponseItemsItemRegionsMax),
-      affiliations: zod
-        .array(
-          zod
-            .string()
-            .max(listProfessorProfilesResponseItemsItemAffiliationsItemMax),
-        )
-        .max(listProfessorProfilesResponseItemsItemAffiliationsMax),
-      professionalBackground: zod
-        .string()
-        .max(listProfessorProfilesResponseItemsItemProfessionalBackgroundMax),
-      approvedBio: zod
-        .string()
-        .max(listProfessorProfilesResponseItemsItemApprovedBioMax),
-      publications: zod
-        .array(
-          zod
-            .string()
-            .max(listProfessorProfilesResponseItemsItemPublicationsItemMax),
-        )
-        .max(listProfessorProfilesResponseItemsItemPublicationsMax),
-      publicationTopicTags: zod
-        .array(
-          zod
-            .string()
-            .max(
-              listProfessorProfilesResponseItemsItemPublicationTopicTagsItemMax,
-            ),
-        )
-        .max(listProfessorProfilesResponseItemsItemPublicationTopicTagsMax),
-      recurringThemes: zod
-        .array(
-          zod
-            .string()
-            .max(listProfessorProfilesResponseItemsItemRecurringThemesItemMax),
-        )
-        .max(listProfessorProfilesResponseItemsItemRecurringThemesMax),
-      contactableTopics: zod
-        .array(
-          zod
-            .string()
-            .max(
-              listProfessorProfilesResponseItemsItemContactableTopicsItemMax,
-            ),
-        )
-        .max(listProfessorProfilesResponseItemsItemContactableTopicsMax),
-      restrictedTopics: zod
-        .array(
-          zod
-            .string()
-            .max(listProfessorProfilesResponseItemsItemRestrictedTopicsItemMax),
-        )
-        .max(listProfessorProfilesResponseItemsItemRestrictedTopicsMax),
-      doNotContactTopics: zod
-        .array(
-          zod
-            .string()
-            .max(
-              listProfessorProfilesResponseItemsItemDoNotContactTopicsItemMax,
-            ),
-        )
-        .max(listProfessorProfilesResponseItemsItemDoNotContactTopicsMax),
-      institutionalConflicts: zod
-        .array(
-          zod
-            .string()
-            .max(
-              listProfessorProfilesResponseItemsItemInstitutionalConflictsItemMax,
-            ),
-        )
-        .max(listProfessorProfilesResponseItemsItemInstitutionalConflictsMax),
-      affiliationConcerns: zod
-        .array(
-          zod
-            .string()
-            .max(
-              listProfessorProfilesResponseItemsItemAffiliationConcernsItemMax,
-            ),
-        )
-        .max(listProfessorProfilesResponseItemsItemAffiliationConcernsMax),
-      status: zod
-        .enum(["active", "inactive"])
-        .describe(
-          "Active profiles are included in future article matching; inactive profiles are retained but excluded.",
-        ),
-      schemaVersion: zod.number().min(1),
-      profileRevision: zod.number().min(1),
-      createdAt: zod.string(),
-      updatedAt: zod.string(),
-    }),
+    zod
+      .object({
+        id: zod.string(),
+        fullName: zod
+          .string()
+          .min(1)
+          .max(listProfessorProfilesResponseItemsItemOneFullNameMax),
+        academicTitle: zod
+          .string()
+          .min(1)
+          .max(listProfessorProfilesResponseItemsItemOneAcademicTitleMax),
+        department: zod
+          .string()
+          .min(1)
+          .max(listProfessorProfilesResponseItemsItemOneDepartmentMax),
+        coursesTaught: zod
+          .array(
+            zod
+              .string()
+              .max(
+                listProfessorProfilesResponseItemsItemOneCoursesTaughtItemMax,
+              ),
+          )
+          .max(listProfessorProfilesResponseItemsItemOneCoursesTaughtMax),
+        expertiseTags: zod
+          .array(
+            zod
+              .string()
+              .max(
+                listProfessorProfilesResponseItemsItemOneExpertiseTagsItemMax,
+              ),
+          )
+          .max(listProfessorProfilesResponseItemsItemOneExpertiseTagsMax),
+        researchInterests: zod
+          .array(
+            zod
+              .string()
+              .max(
+                listProfessorProfilesResponseItemsItemOneResearchInterestsItemMax,
+              ),
+          )
+          .max(listProfessorProfilesResponseItemsItemOneResearchInterestsMax),
+        professionalExperienceTags: zod
+          .array(
+            zod
+              .string()
+              .max(
+                listProfessorProfilesResponseItemsItemOneProfessionalExperienceTagsItemMax,
+              ),
+          )
+          .max(
+            listProfessorProfilesResponseItemsItemOneProfessionalExperienceTagsMax,
+          ),
+        academicExperienceTags: zod
+          .array(
+            zod
+              .string()
+              .max(
+                listProfessorProfilesResponseItemsItemOneAcademicExperienceTagsItemMax,
+              ),
+          )
+          .max(
+            listProfessorProfilesResponseItemsItemOneAcademicExperienceTagsMax,
+          ),
+        industries: zod
+          .array(
+            zod
+              .string()
+              .max(listProfessorProfilesResponseItemsItemOneIndustriesItemMax),
+          )
+          .max(listProfessorProfilesResponseItemsItemOneIndustriesMax),
+        topicInterests: zod
+          .array(
+            zod
+              .string()
+              .max(
+                listProfessorProfilesResponseItemsItemOneTopicInterestsItemMax,
+              ),
+          )
+          .max(listProfessorProfilesResponseItemsItemOneTopicInterestsMax),
+        regions: zod
+          .array(
+            zod
+              .string()
+              .max(listProfessorProfilesResponseItemsItemOneRegionsItemMax),
+          )
+          .max(listProfessorProfilesResponseItemsItemOneRegionsMax),
+        affiliations: zod
+          .array(
+            zod
+              .string()
+              .max(
+                listProfessorProfilesResponseItemsItemOneAffiliationsItemMax,
+              ),
+          )
+          .max(listProfessorProfilesResponseItemsItemOneAffiliationsMax),
+        professionalBackground: zod
+          .string()
+          .max(
+            listProfessorProfilesResponseItemsItemOneProfessionalBackgroundMax,
+          ),
+        approvedBio: zod
+          .string()
+          .max(listProfessorProfilesResponseItemsItemOneApprovedBioMax),
+        publications: zod
+          .array(
+            zod
+              .string()
+              .max(
+                listProfessorProfilesResponseItemsItemOnePublicationsItemMax,
+              ),
+          )
+          .max(listProfessorProfilesResponseItemsItemOnePublicationsMax),
+        publicationTopicTags: zod
+          .array(
+            zod
+              .string()
+              .max(
+                listProfessorProfilesResponseItemsItemOnePublicationTopicTagsItemMax,
+              ),
+          )
+          .max(
+            listProfessorProfilesResponseItemsItemOnePublicationTopicTagsMax,
+          ),
+        recurringThemes: zod
+          .array(
+            zod
+              .string()
+              .max(
+                listProfessorProfilesResponseItemsItemOneRecurringThemesItemMax,
+              ),
+          )
+          .max(listProfessorProfilesResponseItemsItemOneRecurringThemesMax),
+        contactableTopics: zod
+          .array(
+            zod
+              .string()
+              .max(
+                listProfessorProfilesResponseItemsItemOneContactableTopicsItemMax,
+              ),
+          )
+          .max(listProfessorProfilesResponseItemsItemOneContactableTopicsMax),
+        restrictedTopics: zod
+          .array(
+            zod
+              .string()
+              .max(
+                listProfessorProfilesResponseItemsItemOneRestrictedTopicsItemMax,
+              ),
+          )
+          .max(listProfessorProfilesResponseItemsItemOneRestrictedTopicsMax),
+        doNotContactTopics: zod
+          .array(
+            zod
+              .string()
+              .max(
+                listProfessorProfilesResponseItemsItemOneDoNotContactTopicsItemMax,
+              ),
+          )
+          .max(listProfessorProfilesResponseItemsItemOneDoNotContactTopicsMax),
+        institutionalConflicts: zod
+          .array(
+            zod
+              .string()
+              .max(
+                listProfessorProfilesResponseItemsItemOneInstitutionalConflictsItemMax,
+              ),
+          )
+          .max(
+            listProfessorProfilesResponseItemsItemOneInstitutionalConflictsMax,
+          ),
+        affiliationConcerns: zod
+          .array(
+            zod
+              .string()
+              .max(
+                listProfessorProfilesResponseItemsItemOneAffiliationConcernsItemMax,
+              ),
+          )
+          .max(listProfessorProfilesResponseItemsItemOneAffiliationConcernsMax),
+        status: zod
+          .enum(["active", "inactive"])
+          .describe(
+            "Active profiles are included in future article matching; inactive profiles are retained but excluded.",
+          ),
+        schemaVersion: zod.number().min(1),
+        profileRevision: zod.number().min(1),
+        createdAt: zod.string(),
+        updatedAt: zod.string(),
+      })
+      .and(
+        zod.object({
+          profileCoverage: zod
+            .number()
+            .min(listProfessorProfilesResponseItemsItemTwoProfileCoverageMin)
+            .max(listProfessorProfilesResponseItemsItemTwoProfileCoverageMax),
+          coveredDimensions: zod
+            .array(
+              zod.enum([
+                "core_expertise",
+                "research_and_teaching",
+                "experience_and_industries",
+                "topic_interests",
+                "publications_and_themes",
+                "regions_and_affiliations",
+              ]),
+            )
+            .max(listProfessorProfilesResponseItemsItemTwoCoveredDimensionsMax),
+          missingDimensions: zod
+            .array(
+              zod.enum([
+                "core_expertise",
+                "research_and_teaching",
+                "experience_and_industries",
+                "topic_interests",
+                "publications_and_themes",
+                "regions_and_affiliations",
+              ]),
+            )
+            .max(listProfessorProfilesResponseItemsItemTwoMissingDimensionsMax),
+          coverageCalculationVersion: zod.string().min(1),
+        }),
+      ),
   ),
   total: zod.number(),
   writesEnabled: zod.boolean(),
@@ -359,226 +466,287 @@ export const GetProfessorProfileParams = zod.object({
   id: zod.coerce.string().regex(getProfessorProfilePathIdRegExp),
 });
 
-export const getProfessorProfileResponseProfileFullNameMax = 160;
+export const getProfessorProfileResponseProfileOneFullNameMax = 160;
 
-export const getProfessorProfileResponseProfileAcademicTitleMax = 160;
+export const getProfessorProfileResponseProfileOneAcademicTitleMax = 160;
 
-export const getProfessorProfileResponseProfileDepartmentMax = 160;
+export const getProfessorProfileResponseProfileOneDepartmentMax = 160;
 
-export const getProfessorProfileResponseProfileCoursesTaughtItemMax = 120;
+export const getProfessorProfileResponseProfileOneCoursesTaughtItemMax = 120;
 
-export const getProfessorProfileResponseProfileCoursesTaughtMax = 40;
+export const getProfessorProfileResponseProfileOneCoursesTaughtMax = 40;
 
-export const getProfessorProfileResponseProfileExpertiseTagsItemMax = 80;
+export const getProfessorProfileResponseProfileOneExpertiseTagsItemMax = 80;
 
-export const getProfessorProfileResponseProfileExpertiseTagsMax = 40;
+export const getProfessorProfileResponseProfileOneExpertiseTagsMax = 40;
 
-export const getProfessorProfileResponseProfileResearchInterestsItemMax = 160;
+export const getProfessorProfileResponseProfileOneResearchInterestsItemMax = 160;
 
-export const getProfessorProfileResponseProfileResearchInterestsMax = 40;
+export const getProfessorProfileResponseProfileOneResearchInterestsMax = 40;
 
-export const getProfessorProfileResponseProfileProfessionalExperienceTagsItemMax = 120;
+export const getProfessorProfileResponseProfileOneProfessionalExperienceTagsItemMax = 120;
 
-export const getProfessorProfileResponseProfileProfessionalExperienceTagsMax = 40;
+export const getProfessorProfileResponseProfileOneProfessionalExperienceTagsMax = 40;
 
-export const getProfessorProfileResponseProfileAcademicExperienceTagsItemMax = 120;
+export const getProfessorProfileResponseProfileOneAcademicExperienceTagsItemMax = 120;
 
-export const getProfessorProfileResponseProfileAcademicExperienceTagsMax = 40;
+export const getProfessorProfileResponseProfileOneAcademicExperienceTagsMax = 40;
 
-export const getProfessorProfileResponseProfileIndustriesItemMax = 80;
+export const getProfessorProfileResponseProfileOneIndustriesItemMax = 80;
 
-export const getProfessorProfileResponseProfileIndustriesMax = 30;
+export const getProfessorProfileResponseProfileOneIndustriesMax = 30;
 
-export const getProfessorProfileResponseProfileTopicInterestsItemMax = 120;
+export const getProfessorProfileResponseProfileOneTopicInterestsItemMax = 120;
 
-export const getProfessorProfileResponseProfileTopicInterestsMax = 40;
+export const getProfessorProfileResponseProfileOneTopicInterestsMax = 40;
 
-export const getProfessorProfileResponseProfileRegionsItemMax = 80;
+export const getProfessorProfileResponseProfileOneRegionsItemMax = 80;
 
-export const getProfessorProfileResponseProfileRegionsMax = 30;
+export const getProfessorProfileResponseProfileOneRegionsMax = 30;
 
-export const getProfessorProfileResponseProfileAffiliationsItemMax = 160;
+export const getProfessorProfileResponseProfileOneAffiliationsItemMax = 160;
 
-export const getProfessorProfileResponseProfileAffiliationsMax = 40;
+export const getProfessorProfileResponseProfileOneAffiliationsMax = 40;
 
-export const getProfessorProfileResponseProfileProfessionalBackgroundMax = 2000;
+export const getProfessorProfileResponseProfileOneProfessionalBackgroundMax = 2000;
 
-export const getProfessorProfileResponseProfileApprovedBioMax = 2000;
+export const getProfessorProfileResponseProfileOneApprovedBioMax = 2000;
 
-export const getProfessorProfileResponseProfilePublicationsItemMax = 240;
+export const getProfessorProfileResponseProfileOnePublicationsItemMax = 240;
 
-export const getProfessorProfileResponseProfilePublicationsMax = 40;
+export const getProfessorProfileResponseProfileOnePublicationsMax = 40;
 
-export const getProfessorProfileResponseProfilePublicationTopicTagsItemMax = 120;
+export const getProfessorProfileResponseProfileOnePublicationTopicTagsItemMax = 120;
 
-export const getProfessorProfileResponseProfilePublicationTopicTagsMax = 40;
+export const getProfessorProfileResponseProfileOnePublicationTopicTagsMax = 40;
 
-export const getProfessorProfileResponseProfileRecurringThemesItemMax = 120;
+export const getProfessorProfileResponseProfileOneRecurringThemesItemMax = 120;
 
-export const getProfessorProfileResponseProfileRecurringThemesMax = 40;
+export const getProfessorProfileResponseProfileOneRecurringThemesMax = 40;
 
-export const getProfessorProfileResponseProfileContactableTopicsItemMax = 120;
+export const getProfessorProfileResponseProfileOneContactableTopicsItemMax = 120;
 
-export const getProfessorProfileResponseProfileContactableTopicsMax = 40;
+export const getProfessorProfileResponseProfileOneContactableTopicsMax = 40;
 
-export const getProfessorProfileResponseProfileRestrictedTopicsItemMax = 120;
+export const getProfessorProfileResponseProfileOneRestrictedTopicsItemMax = 120;
 
-export const getProfessorProfileResponseProfileRestrictedTopicsMax = 40;
+export const getProfessorProfileResponseProfileOneRestrictedTopicsMax = 40;
 
-export const getProfessorProfileResponseProfileDoNotContactTopicsItemMax = 120;
+export const getProfessorProfileResponseProfileOneDoNotContactTopicsItemMax = 120;
 
-export const getProfessorProfileResponseProfileDoNotContactTopicsMax = 40;
+export const getProfessorProfileResponseProfileOneDoNotContactTopicsMax = 40;
 
-export const getProfessorProfileResponseProfileInstitutionalConflictsItemMax = 160;
+export const getProfessorProfileResponseProfileOneInstitutionalConflictsItemMax = 160;
 
-export const getProfessorProfileResponseProfileInstitutionalConflictsMax = 40;
+export const getProfessorProfileResponseProfileOneInstitutionalConflictsMax = 40;
 
-export const getProfessorProfileResponseProfileAffiliationConcernsItemMax = 160;
+export const getProfessorProfileResponseProfileOneAffiliationConcernsItemMax = 160;
 
-export const getProfessorProfileResponseProfileAffiliationConcernsMax = 40;
+export const getProfessorProfileResponseProfileOneAffiliationConcernsMax = 40;
+
+export const getProfessorProfileResponseProfileTwoProfileCoverageMin = 0;
+export const getProfessorProfileResponseProfileTwoProfileCoverageMax = 100;
+
+export const getProfessorProfileResponseProfileTwoCoveredDimensionsMax = 6;
+
+export const getProfessorProfileResponseProfileTwoMissingDimensionsMax = 6;
 
 export const GetProfessorProfileResponse = zod.object({
-  profile: zod.object({
-    id: zod.string(),
-    fullName: zod
-      .string()
-      .min(1)
-      .max(getProfessorProfileResponseProfileFullNameMax),
-    academicTitle: zod
-      .string()
-      .min(1)
-      .max(getProfessorProfileResponseProfileAcademicTitleMax),
-    department: zod
-      .string()
-      .min(1)
-      .max(getProfessorProfileResponseProfileDepartmentMax),
-    coursesTaught: zod
-      .array(
-        zod
-          .string()
-          .max(getProfessorProfileResponseProfileCoursesTaughtItemMax),
-      )
-      .max(getProfessorProfileResponseProfileCoursesTaughtMax),
-    expertiseTags: zod
-      .array(
-        zod
-          .string()
-          .max(getProfessorProfileResponseProfileExpertiseTagsItemMax),
-      )
-      .max(getProfessorProfileResponseProfileExpertiseTagsMax),
-    researchInterests: zod
-      .array(
-        zod
-          .string()
-          .max(getProfessorProfileResponseProfileResearchInterestsItemMax),
-      )
-      .max(getProfessorProfileResponseProfileResearchInterestsMax),
-    professionalExperienceTags: zod
-      .array(
-        zod
-          .string()
-          .max(
-            getProfessorProfileResponseProfileProfessionalExperienceTagsItemMax,
-          ),
-      )
-      .max(getProfessorProfileResponseProfileProfessionalExperienceTagsMax),
-    academicExperienceTags: zod
-      .array(
-        zod
-          .string()
-          .max(getProfessorProfileResponseProfileAcademicExperienceTagsItemMax),
-      )
-      .max(getProfessorProfileResponseProfileAcademicExperienceTagsMax),
-    industries: zod
-      .array(
-        zod.string().max(getProfessorProfileResponseProfileIndustriesItemMax),
-      )
-      .max(getProfessorProfileResponseProfileIndustriesMax),
-    topicInterests: zod
-      .array(
-        zod
-          .string()
-          .max(getProfessorProfileResponseProfileTopicInterestsItemMax),
-      )
-      .max(getProfessorProfileResponseProfileTopicInterestsMax),
-    regions: zod
-      .array(zod.string().max(getProfessorProfileResponseProfileRegionsItemMax))
-      .max(getProfessorProfileResponseProfileRegionsMax),
-    affiliations: zod
-      .array(
-        zod.string().max(getProfessorProfileResponseProfileAffiliationsItemMax),
-      )
-      .max(getProfessorProfileResponseProfileAffiliationsMax),
-    professionalBackground: zod
-      .string()
-      .max(getProfessorProfileResponseProfileProfessionalBackgroundMax),
-    approvedBio: zod
-      .string()
-      .max(getProfessorProfileResponseProfileApprovedBioMax),
-    publications: zod
-      .array(
-        zod.string().max(getProfessorProfileResponseProfilePublicationsItemMax),
-      )
-      .max(getProfessorProfileResponseProfilePublicationsMax),
-    publicationTopicTags: zod
-      .array(
-        zod
-          .string()
-          .max(getProfessorProfileResponseProfilePublicationTopicTagsItemMax),
-      )
-      .max(getProfessorProfileResponseProfilePublicationTopicTagsMax),
-    recurringThemes: zod
-      .array(
-        zod
-          .string()
-          .max(getProfessorProfileResponseProfileRecurringThemesItemMax),
-      )
-      .max(getProfessorProfileResponseProfileRecurringThemesMax),
-    contactableTopics: zod
-      .array(
-        zod
-          .string()
-          .max(getProfessorProfileResponseProfileContactableTopicsItemMax),
-      )
-      .max(getProfessorProfileResponseProfileContactableTopicsMax),
-    restrictedTopics: zod
-      .array(
-        zod
-          .string()
-          .max(getProfessorProfileResponseProfileRestrictedTopicsItemMax),
-      )
-      .max(getProfessorProfileResponseProfileRestrictedTopicsMax),
-    doNotContactTopics: zod
-      .array(
-        zod
-          .string()
-          .max(getProfessorProfileResponseProfileDoNotContactTopicsItemMax),
-      )
-      .max(getProfessorProfileResponseProfileDoNotContactTopicsMax),
-    institutionalConflicts: zod
-      .array(
-        zod
-          .string()
-          .max(getProfessorProfileResponseProfileInstitutionalConflictsItemMax),
-      )
-      .max(getProfessorProfileResponseProfileInstitutionalConflictsMax),
-    affiliationConcerns: zod
-      .array(
-        zod
-          .string()
-          .max(getProfessorProfileResponseProfileAffiliationConcernsItemMax),
-      )
-      .max(getProfessorProfileResponseProfileAffiliationConcernsMax),
-    status: zod
-      .enum(["active", "inactive"])
-      .describe(
-        "Active profiles are included in future article matching; inactive profiles are retained but excluded.",
-      ),
-    schemaVersion: zod.number().min(1),
-    profileRevision: zod.number().min(1),
-    createdAt: zod.string(),
-    updatedAt: zod.string(),
-  }),
+  profile: zod
+    .object({
+      id: zod.string(),
+      fullName: zod
+        .string()
+        .min(1)
+        .max(getProfessorProfileResponseProfileOneFullNameMax),
+      academicTitle: zod
+        .string()
+        .min(1)
+        .max(getProfessorProfileResponseProfileOneAcademicTitleMax),
+      department: zod
+        .string()
+        .min(1)
+        .max(getProfessorProfileResponseProfileOneDepartmentMax),
+      coursesTaught: zod
+        .array(
+          zod
+            .string()
+            .max(getProfessorProfileResponseProfileOneCoursesTaughtItemMax),
+        )
+        .max(getProfessorProfileResponseProfileOneCoursesTaughtMax),
+      expertiseTags: zod
+        .array(
+          zod
+            .string()
+            .max(getProfessorProfileResponseProfileOneExpertiseTagsItemMax),
+        )
+        .max(getProfessorProfileResponseProfileOneExpertiseTagsMax),
+      researchInterests: zod
+        .array(
+          zod
+            .string()
+            .max(getProfessorProfileResponseProfileOneResearchInterestsItemMax),
+        )
+        .max(getProfessorProfileResponseProfileOneResearchInterestsMax),
+      professionalExperienceTags: zod
+        .array(
+          zod
+            .string()
+            .max(
+              getProfessorProfileResponseProfileOneProfessionalExperienceTagsItemMax,
+            ),
+        )
+        .max(
+          getProfessorProfileResponseProfileOneProfessionalExperienceTagsMax,
+        ),
+      academicExperienceTags: zod
+        .array(
+          zod
+            .string()
+            .max(
+              getProfessorProfileResponseProfileOneAcademicExperienceTagsItemMax,
+            ),
+        )
+        .max(getProfessorProfileResponseProfileOneAcademicExperienceTagsMax),
+      industries: zod
+        .array(
+          zod
+            .string()
+            .max(getProfessorProfileResponseProfileOneIndustriesItemMax),
+        )
+        .max(getProfessorProfileResponseProfileOneIndustriesMax),
+      topicInterests: zod
+        .array(
+          zod
+            .string()
+            .max(getProfessorProfileResponseProfileOneTopicInterestsItemMax),
+        )
+        .max(getProfessorProfileResponseProfileOneTopicInterestsMax),
+      regions: zod
+        .array(
+          zod.string().max(getProfessorProfileResponseProfileOneRegionsItemMax),
+        )
+        .max(getProfessorProfileResponseProfileOneRegionsMax),
+      affiliations: zod
+        .array(
+          zod
+            .string()
+            .max(getProfessorProfileResponseProfileOneAffiliationsItemMax),
+        )
+        .max(getProfessorProfileResponseProfileOneAffiliationsMax),
+      professionalBackground: zod
+        .string()
+        .max(getProfessorProfileResponseProfileOneProfessionalBackgroundMax),
+      approvedBio: zod
+        .string()
+        .max(getProfessorProfileResponseProfileOneApprovedBioMax),
+      publications: zod
+        .array(
+          zod
+            .string()
+            .max(getProfessorProfileResponseProfileOnePublicationsItemMax),
+        )
+        .max(getProfessorProfileResponseProfileOnePublicationsMax),
+      publicationTopicTags: zod
+        .array(
+          zod
+            .string()
+            .max(
+              getProfessorProfileResponseProfileOnePublicationTopicTagsItemMax,
+            ),
+        )
+        .max(getProfessorProfileResponseProfileOnePublicationTopicTagsMax),
+      recurringThemes: zod
+        .array(
+          zod
+            .string()
+            .max(getProfessorProfileResponseProfileOneRecurringThemesItemMax),
+        )
+        .max(getProfessorProfileResponseProfileOneRecurringThemesMax),
+      contactableTopics: zod
+        .array(
+          zod
+            .string()
+            .max(getProfessorProfileResponseProfileOneContactableTopicsItemMax),
+        )
+        .max(getProfessorProfileResponseProfileOneContactableTopicsMax),
+      restrictedTopics: zod
+        .array(
+          zod
+            .string()
+            .max(getProfessorProfileResponseProfileOneRestrictedTopicsItemMax),
+        )
+        .max(getProfessorProfileResponseProfileOneRestrictedTopicsMax),
+      doNotContactTopics: zod
+        .array(
+          zod
+            .string()
+            .max(
+              getProfessorProfileResponseProfileOneDoNotContactTopicsItemMax,
+            ),
+        )
+        .max(getProfessorProfileResponseProfileOneDoNotContactTopicsMax),
+      institutionalConflicts: zod
+        .array(
+          zod
+            .string()
+            .max(
+              getProfessorProfileResponseProfileOneInstitutionalConflictsItemMax,
+            ),
+        )
+        .max(getProfessorProfileResponseProfileOneInstitutionalConflictsMax),
+      affiliationConcerns: zod
+        .array(
+          zod
+            .string()
+            .max(
+              getProfessorProfileResponseProfileOneAffiliationConcernsItemMax,
+            ),
+        )
+        .max(getProfessorProfileResponseProfileOneAffiliationConcernsMax),
+      status: zod
+        .enum(["active", "inactive"])
+        .describe(
+          "Active profiles are included in future article matching; inactive profiles are retained but excluded.",
+        ),
+      schemaVersion: zod.number().min(1),
+      profileRevision: zod.number().min(1),
+      createdAt: zod.string(),
+      updatedAt: zod.string(),
+    })
+    .and(
+      zod.object({
+        profileCoverage: zod
+          .number()
+          .min(getProfessorProfileResponseProfileTwoProfileCoverageMin)
+          .max(getProfessorProfileResponseProfileTwoProfileCoverageMax),
+        coveredDimensions: zod
+          .array(
+            zod.enum([
+              "core_expertise",
+              "research_and_teaching",
+              "experience_and_industries",
+              "topic_interests",
+              "publications_and_themes",
+              "regions_and_affiliations",
+            ]),
+          )
+          .max(getProfessorProfileResponseProfileTwoCoveredDimensionsMax),
+        missingDimensions: zod
+          .array(
+            zod.enum([
+              "core_expertise",
+              "research_and_teaching",
+              "experience_and_industries",
+              "topic_interests",
+              "publications_and_themes",
+              "regions_and_affiliations",
+            ]),
+          )
+          .max(getProfessorProfileResponseProfileTwoMissingDimensionsMax),
+        coverageCalculationVersion: zod.string().min(1),
+      }),
+    ),
   writesEnabled: zod.boolean(),
 });
 
@@ -599,283 +767,345 @@ export const updateProfessorProfileBodyAcademicTitleMax = 160;
 
 export const updateProfessorProfileBodyDepartmentMax = 160;
 
-export const UpdateProfessorProfileBody = zod.object({
-  fullName: zod
-    .string()
-    .min(1)
-    .max(updateProfessorProfileBodyFullNameMax)
-    .optional(),
-  academicTitle: zod
-    .string()
-    .min(1)
-    .max(updateProfessorProfileBodyAcademicTitleMax)
-    .optional(),
-  department: zod
-    .string()
-    .min(1)
-    .max(updateProfessorProfileBodyDepartmentMax)
-    .optional(),
-  coursesTaught: zod.array(zod.string()).optional(),
-  expertiseTags: zod.array(zod.string()).optional(),
-  researchInterests: zod.array(zod.string()).optional(),
-  professionalExperienceTags: zod.array(zod.string()).optional(),
-  academicExperienceTags: zod.array(zod.string()).optional(),
-  industries: zod.array(zod.string()).optional(),
-  topicInterests: zod.array(zod.string()).optional(),
-  regions: zod.array(zod.string()).optional(),
-  affiliations: zod.array(zod.string()).optional(),
-  professionalBackground: zod.string().optional(),
-  approvedBio: zod.string().optional(),
-  publications: zod.array(zod.string()).optional(),
-  publicationTopicTags: zod.array(zod.string()).optional(),
-  recurringThemes: zod.array(zod.string()).optional(),
-  contactableTopics: zod.array(zod.string()).optional(),
-  restrictedTopics: zod.array(zod.string()).optional(),
-  doNotContactTopics: zod.array(zod.string()).optional(),
-  institutionalConflicts: zod.array(zod.string()).optional(),
-  affiliationConcerns: zod.array(zod.string()).optional(),
-  status: zod
-    .enum(["active", "inactive"])
-    .optional()
-    .describe(
-      "Active profiles are included in future article matching; inactive profiles are retained but excluded.",
-    ),
-});
-
-export const updateProfessorProfileResponseProfileFullNameMax = 160;
-
-export const updateProfessorProfileResponseProfileAcademicTitleMax = 160;
-
-export const updateProfessorProfileResponseProfileDepartmentMax = 160;
-
-export const updateProfessorProfileResponseProfileCoursesTaughtItemMax = 120;
-
-export const updateProfessorProfileResponseProfileCoursesTaughtMax = 40;
-
-export const updateProfessorProfileResponseProfileExpertiseTagsItemMax = 80;
-
-export const updateProfessorProfileResponseProfileExpertiseTagsMax = 40;
-
-export const updateProfessorProfileResponseProfileResearchInterestsItemMax = 160;
-
-export const updateProfessorProfileResponseProfileResearchInterestsMax = 40;
-
-export const updateProfessorProfileResponseProfileProfessionalExperienceTagsItemMax = 120;
-
-export const updateProfessorProfileResponseProfileProfessionalExperienceTagsMax = 40;
-
-export const updateProfessorProfileResponseProfileAcademicExperienceTagsItemMax = 120;
-
-export const updateProfessorProfileResponseProfileAcademicExperienceTagsMax = 40;
-
-export const updateProfessorProfileResponseProfileIndustriesItemMax = 80;
-
-export const updateProfessorProfileResponseProfileIndustriesMax = 30;
-
-export const updateProfessorProfileResponseProfileTopicInterestsItemMax = 120;
-
-export const updateProfessorProfileResponseProfileTopicInterestsMax = 40;
-
-export const updateProfessorProfileResponseProfileRegionsItemMax = 80;
-
-export const updateProfessorProfileResponseProfileRegionsMax = 30;
-
-export const updateProfessorProfileResponseProfileAffiliationsItemMax = 160;
-
-export const updateProfessorProfileResponseProfileAffiliationsMax = 40;
-
-export const updateProfessorProfileResponseProfileProfessionalBackgroundMax = 2000;
-
-export const updateProfessorProfileResponseProfileApprovedBioMax = 2000;
-
-export const updateProfessorProfileResponseProfilePublicationsItemMax = 240;
-
-export const updateProfessorProfileResponseProfilePublicationsMax = 40;
-
-export const updateProfessorProfileResponseProfilePublicationTopicTagsItemMax = 120;
-
-export const updateProfessorProfileResponseProfilePublicationTopicTagsMax = 40;
-
-export const updateProfessorProfileResponseProfileRecurringThemesItemMax = 120;
-
-export const updateProfessorProfileResponseProfileRecurringThemesMax = 40;
-
-export const updateProfessorProfileResponseProfileContactableTopicsItemMax = 120;
-
-export const updateProfessorProfileResponseProfileContactableTopicsMax = 40;
-
-export const updateProfessorProfileResponseProfileRestrictedTopicsItemMax = 120;
-
-export const updateProfessorProfileResponseProfileRestrictedTopicsMax = 40;
-
-export const updateProfessorProfileResponseProfileDoNotContactTopicsItemMax = 120;
-
-export const updateProfessorProfileResponseProfileDoNotContactTopicsMax = 40;
-
-export const updateProfessorProfileResponseProfileInstitutionalConflictsItemMax = 160;
-
-export const updateProfessorProfileResponseProfileInstitutionalConflictsMax = 40;
-
-export const updateProfessorProfileResponseProfileAffiliationConcernsItemMax = 160;
-
-export const updateProfessorProfileResponseProfileAffiliationConcernsMax = 40;
-
-export const UpdateProfessorProfileResponse = zod.object({
-  profile: zod.object({
-    id: zod.string(),
+export const UpdateProfessorProfileBody = zod
+  .object({
+    expectedRevision: zod.number().min(1),
     fullName: zod
       .string()
       .min(1)
-      .max(updateProfessorProfileResponseProfileFullNameMax),
+      .max(updateProfessorProfileBodyFullNameMax)
+      .optional(),
     academicTitle: zod
       .string()
       .min(1)
-      .max(updateProfessorProfileResponseProfileAcademicTitleMax),
+      .max(updateProfessorProfileBodyAcademicTitleMax)
+      .optional(),
     department: zod
       .string()
       .min(1)
-      .max(updateProfessorProfileResponseProfileDepartmentMax),
-    coursesTaught: zod
-      .array(
-        zod
-          .string()
-          .max(updateProfessorProfileResponseProfileCoursesTaughtItemMax),
-      )
-      .max(updateProfessorProfileResponseProfileCoursesTaughtMax),
-    expertiseTags: zod
-      .array(
-        zod
-          .string()
-          .max(updateProfessorProfileResponseProfileExpertiseTagsItemMax),
-      )
-      .max(updateProfessorProfileResponseProfileExpertiseTagsMax),
-    researchInterests: zod
-      .array(
-        zod
-          .string()
-          .max(updateProfessorProfileResponseProfileResearchInterestsItemMax),
-      )
-      .max(updateProfessorProfileResponseProfileResearchInterestsMax),
-    professionalExperienceTags: zod
-      .array(
-        zod
-          .string()
-          .max(
-            updateProfessorProfileResponseProfileProfessionalExperienceTagsItemMax,
-          ),
-      )
-      .max(updateProfessorProfileResponseProfileProfessionalExperienceTagsMax),
-    academicExperienceTags: zod
-      .array(
-        zod
-          .string()
-          .max(
-            updateProfessorProfileResponseProfileAcademicExperienceTagsItemMax,
-          ),
-      )
-      .max(updateProfessorProfileResponseProfileAcademicExperienceTagsMax),
-    industries: zod
-      .array(
-        zod
-          .string()
-          .max(updateProfessorProfileResponseProfileIndustriesItemMax),
-      )
-      .max(updateProfessorProfileResponseProfileIndustriesMax),
-    topicInterests: zod
-      .array(
-        zod
-          .string()
-          .max(updateProfessorProfileResponseProfileTopicInterestsItemMax),
-      )
-      .max(updateProfessorProfileResponseProfileTopicInterestsMax),
-    regions: zod
-      .array(
-        zod.string().max(updateProfessorProfileResponseProfileRegionsItemMax),
-      )
-      .max(updateProfessorProfileResponseProfileRegionsMax),
-    affiliations: zod
-      .array(
-        zod
-          .string()
-          .max(updateProfessorProfileResponseProfileAffiliationsItemMax),
-      )
-      .max(updateProfessorProfileResponseProfileAffiliationsMax),
-    professionalBackground: zod
-      .string()
-      .max(updateProfessorProfileResponseProfileProfessionalBackgroundMax),
-    approvedBio: zod
-      .string()
-      .max(updateProfessorProfileResponseProfileApprovedBioMax),
-    publications: zod
-      .array(
-        zod
-          .string()
-          .max(updateProfessorProfileResponseProfilePublicationsItemMax),
-      )
-      .max(updateProfessorProfileResponseProfilePublicationsMax),
-    publicationTopicTags: zod
-      .array(
-        zod
-          .string()
-          .max(
-            updateProfessorProfileResponseProfilePublicationTopicTagsItemMax,
-          ),
-      )
-      .max(updateProfessorProfileResponseProfilePublicationTopicTagsMax),
-    recurringThemes: zod
-      .array(
-        zod
-          .string()
-          .max(updateProfessorProfileResponseProfileRecurringThemesItemMax),
-      )
-      .max(updateProfessorProfileResponseProfileRecurringThemesMax),
-    contactableTopics: zod
-      .array(
-        zod
-          .string()
-          .max(updateProfessorProfileResponseProfileContactableTopicsItemMax),
-      )
-      .max(updateProfessorProfileResponseProfileContactableTopicsMax),
-    restrictedTopics: zod
-      .array(
-        zod
-          .string()
-          .max(updateProfessorProfileResponseProfileRestrictedTopicsItemMax),
-      )
-      .max(updateProfessorProfileResponseProfileRestrictedTopicsMax),
-    doNotContactTopics: zod
-      .array(
-        zod
-          .string()
-          .max(updateProfessorProfileResponseProfileDoNotContactTopicsItemMax),
-      )
-      .max(updateProfessorProfileResponseProfileDoNotContactTopicsMax),
-    institutionalConflicts: zod
-      .array(
-        zod
-          .string()
-          .max(
-            updateProfessorProfileResponseProfileInstitutionalConflictsItemMax,
-          ),
-      )
-      .max(updateProfessorProfileResponseProfileInstitutionalConflictsMax),
-    affiliationConcerns: zod
-      .array(
-        zod
-          .string()
-          .max(updateProfessorProfileResponseProfileAffiliationConcernsItemMax),
-      )
-      .max(updateProfessorProfileResponseProfileAffiliationConcernsMax),
+      .max(updateProfessorProfileBodyDepartmentMax)
+      .optional(),
+    coursesTaught: zod.array(zod.string()).optional(),
+    expertiseTags: zod.array(zod.string()).optional(),
+    researchInterests: zod.array(zod.string()).optional(),
+    professionalExperienceTags: zod.array(zod.string()).optional(),
+    academicExperienceTags: zod.array(zod.string()).optional(),
+    industries: zod.array(zod.string()).optional(),
+    topicInterests: zod.array(zod.string()).optional(),
+    regions: zod.array(zod.string()).optional(),
+    affiliations: zod.array(zod.string()).optional(),
+    professionalBackground: zod.string().optional(),
+    approvedBio: zod.string().optional(),
+    publications: zod.array(zod.string()).optional(),
+    publicationTopicTags: zod.array(zod.string()).optional(),
+    recurringThemes: zod.array(zod.string()).optional(),
+    contactableTopics: zod.array(zod.string()).optional(),
+    restrictedTopics: zod.array(zod.string()).optional(),
+    doNotContactTopics: zod.array(zod.string()).optional(),
+    institutionalConflicts: zod.array(zod.string()).optional(),
+    affiliationConcerns: zod.array(zod.string()).optional(),
     status: zod
       .enum(["active", "inactive"])
+      .optional()
       .describe(
         "Active profiles are included in future article matching; inactive profiles are retained but excluded.",
       ),
-    schemaVersion: zod.number().min(1),
-    profileRevision: zod.number().min(1),
-    createdAt: zod.string(),
-    updatedAt: zod.string(),
-  }),
+  })
+  .describe(
+    "Requires the current profile revision and at least one writable profile field.",
+  );
+
+export const updateProfessorProfileResponseProfileOneFullNameMax = 160;
+
+export const updateProfessorProfileResponseProfileOneAcademicTitleMax = 160;
+
+export const updateProfessorProfileResponseProfileOneDepartmentMax = 160;
+
+export const updateProfessorProfileResponseProfileOneCoursesTaughtItemMax = 120;
+
+export const updateProfessorProfileResponseProfileOneCoursesTaughtMax = 40;
+
+export const updateProfessorProfileResponseProfileOneExpertiseTagsItemMax = 80;
+
+export const updateProfessorProfileResponseProfileOneExpertiseTagsMax = 40;
+
+export const updateProfessorProfileResponseProfileOneResearchInterestsItemMax = 160;
+
+export const updateProfessorProfileResponseProfileOneResearchInterestsMax = 40;
+
+export const updateProfessorProfileResponseProfileOneProfessionalExperienceTagsItemMax = 120;
+
+export const updateProfessorProfileResponseProfileOneProfessionalExperienceTagsMax = 40;
+
+export const updateProfessorProfileResponseProfileOneAcademicExperienceTagsItemMax = 120;
+
+export const updateProfessorProfileResponseProfileOneAcademicExperienceTagsMax = 40;
+
+export const updateProfessorProfileResponseProfileOneIndustriesItemMax = 80;
+
+export const updateProfessorProfileResponseProfileOneIndustriesMax = 30;
+
+export const updateProfessorProfileResponseProfileOneTopicInterestsItemMax = 120;
+
+export const updateProfessorProfileResponseProfileOneTopicInterestsMax = 40;
+
+export const updateProfessorProfileResponseProfileOneRegionsItemMax = 80;
+
+export const updateProfessorProfileResponseProfileOneRegionsMax = 30;
+
+export const updateProfessorProfileResponseProfileOneAffiliationsItemMax = 160;
+
+export const updateProfessorProfileResponseProfileOneAffiliationsMax = 40;
+
+export const updateProfessorProfileResponseProfileOneProfessionalBackgroundMax = 2000;
+
+export const updateProfessorProfileResponseProfileOneApprovedBioMax = 2000;
+
+export const updateProfessorProfileResponseProfileOnePublicationsItemMax = 240;
+
+export const updateProfessorProfileResponseProfileOnePublicationsMax = 40;
+
+export const updateProfessorProfileResponseProfileOnePublicationTopicTagsItemMax = 120;
+
+export const updateProfessorProfileResponseProfileOnePublicationTopicTagsMax = 40;
+
+export const updateProfessorProfileResponseProfileOneRecurringThemesItemMax = 120;
+
+export const updateProfessorProfileResponseProfileOneRecurringThemesMax = 40;
+
+export const updateProfessorProfileResponseProfileOneContactableTopicsItemMax = 120;
+
+export const updateProfessorProfileResponseProfileOneContactableTopicsMax = 40;
+
+export const updateProfessorProfileResponseProfileOneRestrictedTopicsItemMax = 120;
+
+export const updateProfessorProfileResponseProfileOneRestrictedTopicsMax = 40;
+
+export const updateProfessorProfileResponseProfileOneDoNotContactTopicsItemMax = 120;
+
+export const updateProfessorProfileResponseProfileOneDoNotContactTopicsMax = 40;
+
+export const updateProfessorProfileResponseProfileOneInstitutionalConflictsItemMax = 160;
+
+export const updateProfessorProfileResponseProfileOneInstitutionalConflictsMax = 40;
+
+export const updateProfessorProfileResponseProfileOneAffiliationConcernsItemMax = 160;
+
+export const updateProfessorProfileResponseProfileOneAffiliationConcernsMax = 40;
+
+export const updateProfessorProfileResponseProfileTwoProfileCoverageMin = 0;
+export const updateProfessorProfileResponseProfileTwoProfileCoverageMax = 100;
+
+export const updateProfessorProfileResponseProfileTwoCoveredDimensionsMax = 6;
+
+export const updateProfessorProfileResponseProfileTwoMissingDimensionsMax = 6;
+
+export const UpdateProfessorProfileResponse = zod.object({
+  profile: zod
+    .object({
+      id: zod.string(),
+      fullName: zod
+        .string()
+        .min(1)
+        .max(updateProfessorProfileResponseProfileOneFullNameMax),
+      academicTitle: zod
+        .string()
+        .min(1)
+        .max(updateProfessorProfileResponseProfileOneAcademicTitleMax),
+      department: zod
+        .string()
+        .min(1)
+        .max(updateProfessorProfileResponseProfileOneDepartmentMax),
+      coursesTaught: zod
+        .array(
+          zod
+            .string()
+            .max(updateProfessorProfileResponseProfileOneCoursesTaughtItemMax),
+        )
+        .max(updateProfessorProfileResponseProfileOneCoursesTaughtMax),
+      expertiseTags: zod
+        .array(
+          zod
+            .string()
+            .max(updateProfessorProfileResponseProfileOneExpertiseTagsItemMax),
+        )
+        .max(updateProfessorProfileResponseProfileOneExpertiseTagsMax),
+      researchInterests: zod
+        .array(
+          zod
+            .string()
+            .max(
+              updateProfessorProfileResponseProfileOneResearchInterestsItemMax,
+            ),
+        )
+        .max(updateProfessorProfileResponseProfileOneResearchInterestsMax),
+      professionalExperienceTags: zod
+        .array(
+          zod
+            .string()
+            .max(
+              updateProfessorProfileResponseProfileOneProfessionalExperienceTagsItemMax,
+            ),
+        )
+        .max(
+          updateProfessorProfileResponseProfileOneProfessionalExperienceTagsMax,
+        ),
+      academicExperienceTags: zod
+        .array(
+          zod
+            .string()
+            .max(
+              updateProfessorProfileResponseProfileOneAcademicExperienceTagsItemMax,
+            ),
+        )
+        .max(updateProfessorProfileResponseProfileOneAcademicExperienceTagsMax),
+      industries: zod
+        .array(
+          zod
+            .string()
+            .max(updateProfessorProfileResponseProfileOneIndustriesItemMax),
+        )
+        .max(updateProfessorProfileResponseProfileOneIndustriesMax),
+      topicInterests: zod
+        .array(
+          zod
+            .string()
+            .max(updateProfessorProfileResponseProfileOneTopicInterestsItemMax),
+        )
+        .max(updateProfessorProfileResponseProfileOneTopicInterestsMax),
+      regions: zod
+        .array(
+          zod
+            .string()
+            .max(updateProfessorProfileResponseProfileOneRegionsItemMax),
+        )
+        .max(updateProfessorProfileResponseProfileOneRegionsMax),
+      affiliations: zod
+        .array(
+          zod
+            .string()
+            .max(updateProfessorProfileResponseProfileOneAffiliationsItemMax),
+        )
+        .max(updateProfessorProfileResponseProfileOneAffiliationsMax),
+      professionalBackground: zod
+        .string()
+        .max(updateProfessorProfileResponseProfileOneProfessionalBackgroundMax),
+      approvedBio: zod
+        .string()
+        .max(updateProfessorProfileResponseProfileOneApprovedBioMax),
+      publications: zod
+        .array(
+          zod
+            .string()
+            .max(updateProfessorProfileResponseProfileOnePublicationsItemMax),
+        )
+        .max(updateProfessorProfileResponseProfileOnePublicationsMax),
+      publicationTopicTags: zod
+        .array(
+          zod
+            .string()
+            .max(
+              updateProfessorProfileResponseProfileOnePublicationTopicTagsItemMax,
+            ),
+        )
+        .max(updateProfessorProfileResponseProfileOnePublicationTopicTagsMax),
+      recurringThemes: zod
+        .array(
+          zod
+            .string()
+            .max(
+              updateProfessorProfileResponseProfileOneRecurringThemesItemMax,
+            ),
+        )
+        .max(updateProfessorProfileResponseProfileOneRecurringThemesMax),
+      contactableTopics: zod
+        .array(
+          zod
+            .string()
+            .max(
+              updateProfessorProfileResponseProfileOneContactableTopicsItemMax,
+            ),
+        )
+        .max(updateProfessorProfileResponseProfileOneContactableTopicsMax),
+      restrictedTopics: zod
+        .array(
+          zod
+            .string()
+            .max(
+              updateProfessorProfileResponseProfileOneRestrictedTopicsItemMax,
+            ),
+        )
+        .max(updateProfessorProfileResponseProfileOneRestrictedTopicsMax),
+      doNotContactTopics: zod
+        .array(
+          zod
+            .string()
+            .max(
+              updateProfessorProfileResponseProfileOneDoNotContactTopicsItemMax,
+            ),
+        )
+        .max(updateProfessorProfileResponseProfileOneDoNotContactTopicsMax),
+      institutionalConflicts: zod
+        .array(
+          zod
+            .string()
+            .max(
+              updateProfessorProfileResponseProfileOneInstitutionalConflictsItemMax,
+            ),
+        )
+        .max(updateProfessorProfileResponseProfileOneInstitutionalConflictsMax),
+      affiliationConcerns: zod
+        .array(
+          zod
+            .string()
+            .max(
+              updateProfessorProfileResponseProfileOneAffiliationConcernsItemMax,
+            ),
+        )
+        .max(updateProfessorProfileResponseProfileOneAffiliationConcernsMax),
+      status: zod
+        .enum(["active", "inactive"])
+        .describe(
+          "Active profiles are included in future article matching; inactive profiles are retained but excluded.",
+        ),
+      schemaVersion: zod.number().min(1),
+      profileRevision: zod.number().min(1),
+      createdAt: zod.string(),
+      updatedAt: zod.string(),
+    })
+    .and(
+      zod.object({
+        profileCoverage: zod
+          .number()
+          .min(updateProfessorProfileResponseProfileTwoProfileCoverageMin)
+          .max(updateProfessorProfileResponseProfileTwoProfileCoverageMax),
+        coveredDimensions: zod
+          .array(
+            zod.enum([
+              "core_expertise",
+              "research_and_teaching",
+              "experience_and_industries",
+              "topic_interests",
+              "publications_and_themes",
+              "regions_and_affiliations",
+            ]),
+          )
+          .max(updateProfessorProfileResponseProfileTwoCoveredDimensionsMax),
+        missingDimensions: zod
+          .array(
+            zod.enum([
+              "core_expertise",
+              "research_and_teaching",
+              "experience_and_industries",
+              "topic_interests",
+              "publications_and_themes",
+              "regions_and_affiliations",
+            ]),
+          )
+          .max(updateProfessorProfileResponseProfileTwoMissingDimensionsMax),
+        coverageCalculationVersion: zod.string().min(1),
+      }),
+    ),
   writesEnabled: zod.boolean(),
 });
 

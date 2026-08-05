@@ -437,6 +437,7 @@ export const getListProfessorProfilesQueryKey = (
 export const getListProfessorProfilesQueryOptions = <
   TData = Awaited<ReturnType<typeof listProfessorProfiles>>,
   TError = ErrorType<
+    | ErrorResponse
     | InternalEditorUnauthorizedResponse
     | InternalEditorForbiddenResponse
     | InternalEditorAuthUnavailableResponse
@@ -473,6 +474,7 @@ export type ListProfessorProfilesQueryResult = NonNullable<
   Awaited<ReturnType<typeof listProfessorProfiles>>
 >;
 export type ListProfessorProfilesQueryError = ErrorType<
+  | ErrorResponse
   | InternalEditorUnauthorizedResponse
   | InternalEditorForbiddenResponse
   | InternalEditorAuthUnavailableResponse
@@ -485,6 +487,7 @@ export type ListProfessorProfilesQueryError = ErrorType<
 export function useListProfessorProfiles<
   TData = Awaited<ReturnType<typeof listProfessorProfiles>>,
   TError = ErrorType<
+    | ErrorResponse
     | InternalEditorUnauthorizedResponse
     | InternalEditorForbiddenResponse
     | InternalEditorAuthUnavailableResponse
@@ -533,6 +536,7 @@ export const createProfessorProfile = async (
 
 export const getCreateProfessorProfileMutationOptions = <
   TError = ErrorType<
+    | ErrorResponse
     | InternalEditorUnauthorizedResponse
     | InternalEditorForbiddenResponse
     | InternalEditorAuthUnavailableResponse
@@ -579,6 +583,7 @@ export type CreateProfessorProfileMutationResult = NonNullable<
 export type CreateProfessorProfileMutationBody =
   BodyType<CreateProfessorProfileBody>;
 export type CreateProfessorProfileMutationError = ErrorType<
+  | ErrorResponse
   | InternalEditorUnauthorizedResponse
   | InternalEditorForbiddenResponse
   | InternalEditorAuthUnavailableResponse
@@ -589,6 +594,7 @@ export type CreateProfessorProfileMutationError = ErrorType<
  */
 export const useCreateProfessorProfile = <
   TError = ErrorType<
+    | ErrorResponse
     | InternalEditorUnauthorizedResponse
     | InternalEditorForbiddenResponse
     | InternalEditorAuthUnavailableResponse
@@ -638,9 +644,9 @@ export const getGetProfessorProfileQueryKey = (id: string) => {
 export const getGetProfessorProfileQueryOptions = <
   TData = Awaited<ReturnType<typeof getProfessorProfile>>,
   TError = ErrorType<
+    | ErrorResponse
     | InternalEditorUnauthorizedResponse
     | InternalEditorForbiddenResponse
-    | ErrorResponse
     | InternalEditorAuthUnavailableResponse
   >,
 >(
@@ -678,9 +684,9 @@ export type GetProfessorProfileQueryResult = NonNullable<
   Awaited<ReturnType<typeof getProfessorProfile>>
 >;
 export type GetProfessorProfileQueryError = ErrorType<
+  | ErrorResponse
   | InternalEditorUnauthorizedResponse
   | InternalEditorForbiddenResponse
-  | ErrorResponse
   | InternalEditorAuthUnavailableResponse
 >;
 
@@ -691,9 +697,9 @@ export type GetProfessorProfileQueryError = ErrorType<
 export function useGetProfessorProfile<
   TData = Awaited<ReturnType<typeof getProfessorProfile>>,
   TError = ErrorType<
+    | ErrorResponse
     | InternalEditorUnauthorizedResponse
     | InternalEditorForbiddenResponse
-    | ErrorResponse
     | InternalEditorAuthUnavailableResponse
   >,
 >(
@@ -741,9 +747,9 @@ export const updateProfessorProfile = async (
 
 export const getUpdateProfessorProfileMutationOptions = <
   TError = ErrorType<
+    | ErrorResponse
     | InternalEditorUnauthorizedResponse
     | InternalEditorForbiddenResponse
-    | ErrorResponse
     | InternalEditorAuthUnavailableResponse
   >,
   TContext = unknown,
@@ -788,9 +794,9 @@ export type UpdateProfessorProfileMutationResult = NonNullable<
 export type UpdateProfessorProfileMutationBody =
   BodyType<UpdateProfessorProfileBody>;
 export type UpdateProfessorProfileMutationError = ErrorType<
+  | ErrorResponse
   | InternalEditorUnauthorizedResponse
   | InternalEditorForbiddenResponse
-  | ErrorResponse
   | InternalEditorAuthUnavailableResponse
 >;
 
@@ -799,9 +805,9 @@ export type UpdateProfessorProfileMutationError = ErrorType<
  */
 export const useUpdateProfessorProfile = <
   TError = ErrorType<
+    | ErrorResponse
     | InternalEditorUnauthorizedResponse
     | InternalEditorForbiddenResponse
-    | ErrorResponse
     | InternalEditorAuthUnavailableResponse
   >,
   TContext = unknown,
