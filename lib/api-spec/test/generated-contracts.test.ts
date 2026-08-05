@@ -6,12 +6,14 @@ import {
   DiscoverStoryOpportunitiesResponse,
   GetDashboardSummaryResponse,
   GetCurrentStoryOpportunityWindowResponse,
+  GetProfessorLibraryConfigResponse,
   ListArticlesResponse,
   ListDigestArticlesResponse,
   ListProfessorProfilesResponse,
   ListSourcesResponse,
   SelectStoryOpportunityProfessorBody,
   UpdateDigestArticleBody,
+  UpdateProfessorProfileBody,
   UpdateSourceBody,
 } from "../../api-zod/src/generated/api";
 
@@ -42,7 +44,10 @@ const article = {
 };
 
 test("internal editor operations declare Firebase editor and server-only service authorization", () => {
-  const openapi = readFileSync(new URL("../openapi.yaml", import.meta.url), "utf8");
+  const openapi = readFileSync(
+    new URL("../openapi.yaml", import.meta.url),
+    "utf8",
+  );
   for (const operationId of [
     "getProfessorLibraryConfig",
     "listProfessorProfiles",
@@ -78,9 +83,21 @@ test("internal editor operations declare Firebase editor and server-only service
 });
 
 test("generated Story Opportunity response validators use declaration-safe reproducible annotations", () => {
-  const generated = readFileSync(new URL("../../api-zod/src/generated/api.ts", import.meta.url), "utf8");
-  for (const schema of ["GetCurrentStoryOpportunityWindowResponse", "DiscoverStoryOpportunitiesResponse", "GetStoryOpportunityResponse", "SelectStoryOpportunityProfessorResponse"]) {
-    assert.ok(generated.includes(`export const ${schema}: zod.ZodTypeAny = zod.object(`));
+  const generated = readFileSync(
+    new URL("../../api-zod/src/generated/api.ts", import.meta.url),
+    "utf8",
+  );
+  for (const schema of [
+    "GetCurrentStoryOpportunityWindowResponse",
+    "DiscoverStoryOpportunitiesResponse",
+    "GetStoryOpportunityResponse",
+    "SelectStoryOpportunityProfessorResponse",
+  ]) {
+    assert.ok(
+      generated.includes(
+        `export const ${schema}: zod.ZodTypeAny = zod.object(`,
+      ),
+    );
   }
 });
 
@@ -93,30 +110,32 @@ test("generated article contracts retain backend scoring metadata", () => {
 });
 
 test("generated digest contracts retain normalized content and supported edits", () => {
-  const parsed = ListDigestArticlesResponse.parse([{
-    id: 11,
-    articleType: "topic_article",
-    headline: "A contract-complete brief",
-    body: "Body",
-    executiveSummary: ["Summary"],
-    rgiTake: "RGI take",
-    keyTakeaways: ["Takeaway"],
-    implificationsForLeaders: ["Implication"],
-    whatMostAreMissing: "A missing perspective",
-    mechanism: ["Mechanism"],
-    constraintsAndRisks: ["Risk"],
-    whatChangedSinceYesterday: [],
-    whatToWatch: ["Watch"],
-    summaryTakeaways: ["Summary takeaway"],
-    topicTags: ["Leadership & Organizations"],
-    sourceArticleIds: [101],
-    status: "pending_review",
-    createdAt: "2026-07-20T08:00:00.000Z",
-    updatedAt: "2026-07-20T08:00:00.000Z",
-    generationMode: "ai",
-    fallbackReason: null,
-    strategicPlan: { framing: "Leadership" },
-  }]);
+  const parsed = ListDigestArticlesResponse.parse([
+    {
+      id: 11,
+      articleType: "topic_article",
+      headline: "A contract-complete brief",
+      body: "Body",
+      executiveSummary: ["Summary"],
+      rgiTake: "RGI take",
+      keyTakeaways: ["Takeaway"],
+      implificationsForLeaders: ["Implication"],
+      whatMostAreMissing: "A missing perspective",
+      mechanism: ["Mechanism"],
+      constraintsAndRisks: ["Risk"],
+      whatChangedSinceYesterday: [],
+      whatToWatch: ["Watch"],
+      summaryTakeaways: ["Summary takeaway"],
+      topicTags: ["Leadership & Organizations"],
+      sourceArticleIds: [101],
+      status: "pending_review",
+      createdAt: "2026-07-20T08:00:00.000Z",
+      updatedAt: "2026-07-20T08:00:00.000Z",
+      generationMode: "ai",
+      fallbackReason: null,
+      strategicPlan: { framing: "Leadership" },
+    },
+  ]);
 
   assert.deepEqual(parsed[0]?.implificationsForLeaders, ["Implication"]);
   assert.deepEqual(parsed[0]?.mechanism, ["Mechanism"]);
@@ -132,16 +151,18 @@ test("generated digest contracts retain normalized content and supported edits",
 });
 
 test("generated source contracts retain Firestore IDs and bounded weight", () => {
-  const parsed = ListSourcesResponse.parse([{
-    id: "source-auto-id",
-    name: "Example Source",
-    url: "https://example.com/feed",
-    type: "rss",
-    tier: 1,
-    isActive: true,
-    weight: 1.25,
-    createdAt: "2026-07-20T08:00:00.000Z",
-  }]);
+  const parsed = ListSourcesResponse.parse([
+    {
+      id: "source-auto-id",
+      name: "Example Source",
+      url: "https://example.com/feed",
+      type: "rss",
+      tier: 1,
+      isActive: true,
+      weight: 1.25,
+      createdAt: "2026-07-20T08:00:00.000Z",
+    },
+  ]);
 
   assert.equal(parsed[0]?.id, "source-auto-id");
   assert.equal(parsed[0]?.weight, 1.25);
@@ -149,7 +170,16 @@ test("generated source contracts retain Firestore IDs and bounded weight", () =>
   assert.equal(UpdateSourceBody.safeParse({ weight: 2.5 }).success, false);
 });
 
-test("generated Professor Profile contract exposes only approved matching intelligence and a revision", () => {
+const professorMatchDimensions = [
+  "core_expertise",
+  "research_and_teaching",
+  "experience_and_industries",
+  "topic_interests",
+  "publications_and_themes",
+  "regions_and_affiliations",
+] as const;
+
+test("generated Professor Profile view exposes approved intelligence, revision, and profile coverage", () => {
   const parsed = ListProfessorProfilesResponse.parse({
     items: [
       {
@@ -181,6 +211,15 @@ test("generated Professor Profile contract exposes only approved matching intell
         profileRevision: 3,
         createdAt: "2026-07-20T08:00:00.000Z",
         updatedAt: "2026-07-20T09:00:00.000Z",
+        profileCoverage: 45,
+        coveredDimensions: ["core_expertise", "topic_interests"],
+        missingDimensions: [
+          "research_and_teaching",
+          "experience_and_industries",
+          "publications_and_themes",
+          "regions_and_affiliations",
+        ],
+        coverageCalculationVersion: "weighted-dimension-presence-v1",
       },
     ],
     total: 1,
@@ -188,8 +227,80 @@ test("generated Professor Profile contract exposes only approved matching intell
   });
   assert.equal(parsed.items[0]?.profileRevision, 3);
   assert.deepEqual(parsed.items[0]?.publicationTopicTags, ["leadership"]);
+  assert.equal(parsed.items[0]?.profileCoverage, 45);
+  assert.deepEqual(parsed.items[0]?.coveredDimensions, [
+    "core_expertise",
+    "topic_interests",
+  ]);
+  assert.equal(
+    parsed.items[0]?.coverageCalculationVersion,
+    "weighted-dimension-presence-v1",
+  );
   assert.equal("availability" in parsed.items[0]!, false);
   assert.equal("workload" in parsed.items[0]!, false);
+});
+
+test("generated Professor Library config exposes taxonomy, dimensions, and coverage policy", () => {
+  const parsed = GetProfessorLibraryConfigResponse.parse({
+    writesEnabled: false,
+    taxonomyVersion: "rgi-story-topics-v1",
+    taxonomyTerms: [
+      {
+        slug: "leadership-organizations",
+        label: "Leadership & Organizations",
+        aliases: ["leadership"],
+      },
+    ],
+    matchDimensions: professorMatchDimensions.map((key, index) => ({
+      key,
+      label: `Dimension ${index + 1}`,
+      weight: index === 0 ? 30 : index === 5 ? 10 : 15,
+      fields: index === 0 ? ["expertiseTags"] : ["topicInterests"],
+    })),
+    coverageCalculationVersion: "weighted-dimension-presence-v1",
+    lowCoverageWarningThreshold: 50,
+  });
+
+  assert.equal(parsed.taxonomyVersion, "rgi-story-topics-v1");
+  assert.deepEqual(parsed.taxonomyTerms[0]?.aliases, ["leadership"]);
+  assert.deepEqual(
+    parsed.matchDimensions.map((dimension) => dimension.key),
+    professorMatchDimensions,
+  );
+  assert.equal(parsed.lowCoverageWarningThreshold, 50);
+});
+
+test("generated Professor Profile updates require a positive expected revision and a writable change", () => {
+  const parsed = UpdateProfessorProfileBody.parse({
+    expectedRevision: 3,
+    status: "inactive",
+  });
+  assert.equal(parsed.expectedRevision, 3);
+  assert.equal(parsed.status, "inactive");
+  assert.equal(
+    UpdateProfessorProfileBody.safeParse({ status: "inactive" }).success,
+    false,
+  );
+  assert.equal(
+    UpdateProfessorProfileBody.safeParse({
+      expectedRevision: 0,
+      status: "inactive",
+    }).success,
+    false,
+  );
+
+  const openapi = readFileSync(
+    new URL("../openapi.yaml", import.meta.url),
+    "utf8",
+  );
+  assert.match(
+    openapi,
+    /UpdateProfessorProfileBody:\n\s+type: object[\s\S]{0,300}minProperties: 2/,
+  );
+  assert.match(
+    openapi,
+    /Professor profile revision conflict \(`PROFESSOR_PROFILE_REVISION_CONFLICT`\)/,
+  );
 });
 
 test("generated dashboard contract matches emitted fields without topPicks", () => {
@@ -201,34 +312,38 @@ test("generated dashboard contract matches emitted fields without topPicks", () 
     topArticles: [],
     lastScrapeAt: null,
     articlesByTag: [{ tag: "Leadership & Organizations", count: 4 }],
-    topicIntelligence: [{
-      topic: "Leadership & Organizations",
-      articleCount: 4,
-      avgRelevancyScore: 8.2,
-      importanceScore: 8.7,
-      significance: "Four sources show a leadership signal.",
-      discipline: "System Vitality",
-      hasEmergingSignal: false,
-    }],
+    topicIntelligence: [
+      {
+        topic: "Leadership & Organizations",
+        articleCount: 4,
+        avgRelevancyScore: 8.2,
+        importanceScore: 8.7,
+        significance: "Four sources show a leadership signal.",
+        discipline: "System Vitality",
+        hasEmergingSignal: false,
+      },
+    ],
     totalSources: 32,
     activeSources: 30,
     socialSignalsCount: 0,
     emergingSignalsCount: 1,
     contentWindowStart: "2026-07-20T00:00:00.000Z",
     minTopicScore: 7,
-    signalClusters: [{
-      topic: "Leadership & Organizations",
-      articleCount: 4,
-      sourceCount: 3,
-      avgRelevancyScore: 8.2,
-      strategicImpactScore: 8.4,
-      momentumScore: 7.5,
-      convergenceScore: 8,
-      institutionalRiskScore: 6.5,
-      contradictionSignal: false,
-      signalStrength: 8,
-      narrative: "A cross-source leadership signal.",
-    }],
+    signalClusters: [
+      {
+        topic: "Leadership & Organizations",
+        articleCount: 4,
+        sourceCount: 3,
+        avgRelevancyScore: 8.2,
+        strategicImpactScore: 8.4,
+        momentumScore: 7.5,
+        convergenceScore: 8,
+        institutionalRiskScore: 6.5,
+        contradictionSignal: false,
+        signalStrength: 8,
+        narrative: "A cross-source leadership signal.",
+      },
+    ],
     sectionErrors: [],
     degraded: false,
   });
@@ -274,9 +389,17 @@ test("generated Story Opportunity contracts retain frozen scores, match evidence
   const dimensions = [
     ["core_expertise", "Core expertise", 30],
     ["research_and_teaching", "Research interests and teaching", 15],
-    ["experience_and_industries", "Professional/academic experience and industries", 15],
+    [
+      "experience_and_industries",
+      "Professional/academic experience and industries",
+      15,
+    ],
     ["topic_interests", "Topic interests and contactable topics", 15],
-    ["publications_and_themes", "Past-publication topics and recurring themes", 15],
+    [
+      "publications_and_themes",
+      "Past-publication topics and recurring themes",
+      15,
+    ],
     ["regions_and_affiliations", "Regions and affiliations", 10],
   ].map(([dimension, label, weight], index) => ({
     dimension,
@@ -357,7 +480,13 @@ test("generated Story Opportunity contracts retain frozen scores, match evidence
         dimensions,
         profileCoverage: 30,
         coveredDimensions: ["core_expertise"],
-        missingDimensions: ["research_and_teaching", "experience_and_industries", "topic_interests", "publications_and_themes", "regions_and_affiliations"],
+        missingDimensions: [
+          "research_and_teaching",
+          "experience_and_industries",
+          "topic_interests",
+          "publications_and_themes",
+          "regions_and_affiliations",
+        ],
         taxonomyVersion: window.taxonomyVersion,
         matchingAlgorithmVersion: window.matchingAlgorithmVersion,
         coverageCalculationVersion: window.coverageCalculationVersion,
@@ -387,7 +516,10 @@ test("generated Story Opportunity contracts retain frozen scores, match evidence
   assert.equal(parsed.items[0]?.normalizedRgiRelevanceScore, 84);
   assert.equal(parsed.items[0]?.professorMatches[0]?.profileCoverage, 30);
   assert.equal(parsed.items[0]?.professorMatches[0]?.dimensions.length, 6);
-  assert.equal(parsed.items[0]?.professorMatches[0]?.dimensions[0]?.professorField, "expertiseTags");
+  assert.equal(
+    parsed.items[0]?.professorMatches[0]?.dimensions[0]?.professorField,
+    "expertiseTags",
+  );
   const discovery = DiscoverStoryOpportunitiesResponse.parse({
     created: true,
     window,

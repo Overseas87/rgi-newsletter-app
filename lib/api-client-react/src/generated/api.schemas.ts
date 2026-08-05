@@ -106,18 +106,104 @@ export interface ProfessorProfile {
   updatedAt: string;
 }
 
+export type ProfessorProfileViewCoveredDimensionsItem =
+  (typeof ProfessorProfileViewCoveredDimensionsItem)[keyof typeof ProfessorProfileViewCoveredDimensionsItem];
+
+export const ProfessorProfileViewCoveredDimensionsItem = {
+  core_expertise: "core_expertise",
+  research_and_teaching: "research_and_teaching",
+  experience_and_industries: "experience_and_industries",
+  topic_interests: "topic_interests",
+  publications_and_themes: "publications_and_themes",
+  regions_and_affiliations: "regions_and_affiliations",
+} as const;
+
+export type ProfessorProfileViewMissingDimensionsItem =
+  (typeof ProfessorProfileViewMissingDimensionsItem)[keyof typeof ProfessorProfileViewMissingDimensionsItem];
+
+export const ProfessorProfileViewMissingDimensionsItem = {
+  core_expertise: "core_expertise",
+  research_and_teaching: "research_and_teaching",
+  experience_and_industries: "experience_and_industries",
+  topic_interests: "topic_interests",
+  publications_and_themes: "publications_and_themes",
+  regions_and_affiliations: "regions_and_affiliations",
+} as const;
+
+export type ProfessorProfileView = ProfessorProfile & {
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  profileCoverage: number;
+  /** @maxItems 6 */
+  coveredDimensions: ProfessorProfileViewCoveredDimensionsItem[];
+  /** @maxItems 6 */
+  missingDimensions: ProfessorProfileViewMissingDimensionsItem[];
+  /** @minLength 1 */
+  coverageCalculationVersion: string;
+};
+
+export type ProfessorLibraryConfigResponseTaxonomyTermsItem = {
+  /** @minLength 1 */
+  slug: string;
+  /** @minLength 1 */
+  label: string;
+  aliases: string[];
+};
+
+export type ProfessorLibraryConfigResponseMatchDimensionsItemKey =
+  (typeof ProfessorLibraryConfigResponseMatchDimensionsItemKey)[keyof typeof ProfessorLibraryConfigResponseMatchDimensionsItemKey];
+
+export const ProfessorLibraryConfigResponseMatchDimensionsItemKey = {
+  core_expertise: "core_expertise",
+  research_and_teaching: "research_and_teaching",
+  experience_and_industries: "experience_and_industries",
+  topic_interests: "topic_interests",
+  publications_and_themes: "publications_and_themes",
+  regions_and_affiliations: "regions_and_affiliations",
+} as const;
+
+export type ProfessorLibraryConfigResponseMatchDimensionsItem = {
+  key: ProfessorLibraryConfigResponseMatchDimensionsItemKey;
+  /** @minLength 1 */
+  label: string;
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  weight: number;
+  /** @minItems 1 */
+  fields: string[];
+};
+
 export interface ProfessorLibraryConfigResponse {
   writesEnabled: boolean;
+  /** @minLength 1 */
+  taxonomyVersion: string;
+  taxonomyTerms: ProfessorLibraryConfigResponseTaxonomyTermsItem[];
+  /**
+   * @minItems 6
+   * @maxItems 6
+   */
+  matchDimensions: ProfessorLibraryConfigResponseMatchDimensionsItem[];
+  /** @minLength 1 */
+  coverageCalculationVersion: string;
+  /**
+   * @minimum 0
+   * @maximum 100
+   */
+  lowCoverageWarningThreshold: number;
 }
 
 export interface ListProfessorProfilesResponse {
-  items: ProfessorProfile[];
+  items: ProfessorProfileView[];
   total: number;
   writesEnabled: boolean;
 }
 
 export interface ProfessorProfileDetailResponse {
-  profile: ProfessorProfile;
+  profile: ProfessorProfileView;
   writesEnabled: boolean;
 }
 
@@ -182,7 +268,12 @@ export const UpdateProfessorProfileBodyStatus = {
   inactive: "inactive",
 } as const;
 
+/**
+ * Requires the current profile revision and at least one writable profile field.
+ */
 export interface UpdateProfessorProfileBody {
+  /** @minimum 1 */
+  expectedRevision: number;
   /**
    * @minLength 1
    * @maxLength 160

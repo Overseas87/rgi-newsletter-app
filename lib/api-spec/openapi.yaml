@@ -110,6 +110,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ListProfessorProfilesResponse"
+        "400":
+          description: Invalid Professor Library query
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "401":
           $ref: "#/components/responses/InternalEditorUnauthorized"
         "403":
@@ -136,6 +142,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProfessorProfileDetailResponse"
+        "400":
+          description: Invalid professor profile request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "401":
           $ref: "#/components/responses/InternalEditorUnauthorized"
         "403":
@@ -165,6 +177,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProfessorProfileDetailResponse"
+        "400":
+          description: Invalid professor profile identifier
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "404":
           description: Not found
           content:
@@ -204,12 +222,24 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProfessorProfileDetailResponse"
+        "400":
+          description: Invalid professor profile identifier or update request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "401":
           $ref: "#/components/responses/InternalEditorUnauthorized"
         "403":
           $ref: "#/components/responses/InternalEditorForbidden"
         "404":
           description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Professor profile revision conflict (`PROFESSOR_PROFILE_REVISION_CONFLICT`)
           content:
             application/json:
               schema:
@@ -1276,13 +1306,110 @@ components:
         - createdAt
         - updatedAt
 
+    ProfessorProfileView:
+      allOf:
+        - $ref: "#/components/schemas/ProfessorProfile"
+        - type: object
+          properties:
+            profileCoverage:
+              type: integer
+              minimum: 0
+              maximum: 100
+            coveredDimensions:
+              type: array
+              maxItems: 6
+              uniqueItems: true
+              items:
+                type: string
+                enum: [core_expertise, research_and_teaching, experience_and_industries, topic_interests, publications_and_themes, regions_and_affiliations]
+            missingDimensions:
+              type: array
+              maxItems: 6
+              uniqueItems: true
+              items:
+                type: string
+                enum: [core_expertise, research_and_teaching, experience_and_industries, topic_interests, publications_and_themes, regions_and_affiliations]
+            coverageCalculationVersion:
+              type: string
+              minLength: 1
+          required:
+            - profileCoverage
+            - coveredDimensions
+            - missingDimensions
+            - coverageCalculationVersion
+
     ProfessorLibraryConfigResponse:
       type: object
       properties:
         writesEnabled:
           type: boolean
+        taxonomyVersion:
+          type: string
+          minLength: 1
+        taxonomyTerms:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              slug:
+                type: string
+                minLength: 1
+              label:
+                type: string
+                minLength: 1
+              aliases:
+                type: array
+                items:
+                  type: string
+                  minLength: 1
+            required:
+              - slug
+              - label
+              - aliases
+        matchDimensions:
+          type: array
+          minItems: 6
+          maxItems: 6
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              key:
+                type: string
+                enum: [core_expertise, research_and_teaching, experience_and_industries, topic_interests, publications_and_themes, regions_and_affiliations]
+              label:
+                type: string
+                minLength: 1
+              weight:
+                type: integer
+                minimum: 0
+                maximum: 100
+              fields:
+                type: array
+                minItems: 1
+                items:
+                  type: string
+                  minLength: 1
+            required:
+              - key
+              - label
+              - weight
+              - fields
+        coverageCalculationVersion:
+          type: string
+          minLength: 1
+        lowCoverageWarningThreshold:
+          type: integer
+          minimum: 0
+          maximum: 100
       required:
         - writesEnabled
+        - taxonomyVersion
+        - taxonomyTerms
+        - matchDimensions
+        - coverageCalculationVersion
+        - lowCoverageWarningThreshold
 
     ListProfessorProfilesResponse:
       type: object
@@ -1290,7 +1417,7 @@ components:
         items:
           type: array
           items:
-            $ref: "#/components/schemas/ProfessorProfile"
+            $ref: "#/components/schemas/ProfessorProfileView"
         total:
           type: integer
         writesEnabled:
@@ -1304,7 +1431,7 @@ components:
       type: object
       properties:
         profile:
-          $ref: "#/components/schemas/ProfessorProfile"
+          $ref: "#/components/schemas/ProfessorProfileView"
         writesEnabled:
           type: boolean
       required:
@@ -1411,8 +1538,12 @@ components:
     UpdateProfessorProfileBody:
       type: object
       additionalProperties: false
-      minProperties: 1
+      description: Requires the current profile revision and at least one writable profile field.
+      minProperties: 2
       properties:
+        expectedRevision:
+          type: integer
+          minimum: 1
         fullName:
           type: string
           minLength: 1
@@ -1501,6 +1632,8 @@ components:
           type: string
           description: Active profiles are included in future article matching; inactive profiles are retained but excluded.
           enum: [active, inactive]
+      required:
+        - expectedRevision
 
     StoryOpportunityConfigResponse:
       type: object

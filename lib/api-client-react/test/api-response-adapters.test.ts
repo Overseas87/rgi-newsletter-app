@@ -2,12 +2,15 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 
 import {
+  createProfessorProfile,
   getCurrentStoryOpportunityWindow,
   getDashboardSummary,
   listArticles,
   listDigestArticles,
+  listProfessorProfiles,
   listSources,
   selectStoryOpportunityProfessor,
+  updateProfessorProfile,
 } from "../src/generated/api";
 import { ApiError, setAuthTokenGetter, setBaseUrl } from "../src/custom-fetch";
 
@@ -184,5 +187,49 @@ test("Story Opportunity reads preserve authorization and feature errors", async 
       code: "STORY_OPPORTUNITIES_READS_DISABLED",
     });
     return true;
+  });
+});
+
+test("Professor Library clients preserve editor auth, lifecycle filters, and revision-safe writes", async () => {
+  const requests: { input: string; init?: RequestInit }[] = [];
+  setAuthTokenGetter(() => "professor-editor-token");
+  globalThis.fetch = async (input, init) => {
+    requests.push({ input: String(input), init });
+    return jsonResponse(
+      requests.length === 1
+        ? { items: [], total: 0, writesEnabled: true }
+        : { profile: { id: "prof_client_01" }, writesEnabled: true },
+    );
+  };
+
+  await listProfessorProfiles({ status: "inactive" });
+  await createProfessorProfile({
+    fullName: "Professor Client",
+    academicTitle: "Professor",
+    department: "Management",
+  });
+  await updateProfessorProfile("prof_client_01", {
+    expectedRevision: 4,
+    department: "Executive Leadership",
+  });
+
+  assert.equal(requests[0]?.input, "/api/professors?status=inactive");
+  assert.equal(requests[0]?.init?.method, "GET");
+  assert.equal(
+    new Headers(requests[0]?.init?.headers).get("authorization"),
+    "Bearer professor-editor-token",
+  );
+  assert.equal(requests[1]?.input, "/api/professors");
+  assert.equal(requests[1]?.init?.method, "POST");
+  assert.deepEqual(JSON.parse(String(requests[1]?.init?.body)), {
+    fullName: "Professor Client",
+    academicTitle: "Professor",
+    department: "Management",
+  });
+  assert.equal(requests[2]?.input, "/api/professors/prof_client_01");
+  assert.equal(requests[2]?.init?.method, "PATCH");
+  assert.deepEqual(JSON.parse(String(requests[2]?.init?.body)), {
+    expectedRevision: 4,
+    department: "Executive Leadership",
   });
 });
