@@ -1403,6 +1403,291 @@ export const CalculateStoryOpportunityWindowResponse: zod.ZodTypeAny = zod.objec
 });
 
 /**
+ * Reuses the canonical source adapter, article deduplication, RGI scoring, frozen-window selection, and professor matching pipeline. A suggestion never selects or approves a professor.
+ * @summary Collect configured Sources and create today's ranked Story Opportunity shortlist
+ */
+
+export const discoverStoryOpportunitiesResponseOpportunitiesItemNormalizedRgiRelevanceScoreMin = 0;
+export const discoverStoryOpportunitiesResponseOpportunitiesItemNormalizedRgiRelevanceScoreMax = 100;
+
+export const discoverStoryOpportunitiesResponseOpportunitiesItemRecommendedAngleMax = 500;
+
+export const discoverStoryOpportunitiesResponseOpportunitiesItemProfessorMatchesItemDimensionsMin = 6;
+export const discoverStoryOpportunitiesResponseOpportunitiesItemProfessorMatchesItemDimensionsMax = 6;
+
+export const discoverStoryOpportunitiesResponseOpportunitiesMax = 15;
+
+export const discoverStoryOpportunitiesResponseIngestionConfiguredSourceCountMin = 0;
+
+export const discoverStoryOpportunitiesResponseIngestionSuccessfulSourceCountMin = 0;
+
+export const discoverStoryOpportunitiesResponseIngestionFailedSourceCountMin = 0;
+
+export const discoverStoryOpportunitiesResponseIngestionArticlesCollectedMin = 0;
+
+export const discoverStoryOpportunitiesResponseIngestionArticlesSavedMin = 0;
+
+export const discoverStoryOpportunitiesResponseIngestionDuplicatesSkippedMin = 0;
+
+export const discoverStoryOpportunitiesResponseProfessorProfileCountMin = 0;
+
+export const DiscoverStoryOpportunitiesResponse: zod.ZodTypeAny = zod.object({
+  created: zod.boolean(),
+  window: zod.object({
+    id: zod.string(),
+    snapshotRevision: zod.number().min(1),
+    asOf: zod.coerce.date(),
+    windowStart: zod.coerce.date(),
+    windowEnd: zod.coerce.date(),
+    operationalTimezone: zod.string(),
+    localCutoff: zod.string(),
+    calculatedAt: zod.coerce.date(),
+    status: zod.enum(["completed"]),
+    configurationVersion: zod.string(),
+    windowAlgorithmVersion: zod.string(),
+    selectionAlgorithmVersion: zod.string(),
+    scoringVersion: zod.string(),
+    normalizationVersion: zod.string(),
+    taxonomyVersion: zod.string(),
+    matchingAlgorithmVersion: zod.string(),
+    coverageCalculationVersion: zod.string(),
+    minimumNormalizedRelevance: zod.number(),
+    maximumOpportunities: zod.number(),
+    maximumPerSource: zod.number(),
+    maximumPerPrimaryTopic: zod.number(),
+    lowCoverageWarningThreshold: zod.number(),
+    totalArticlesConsidered: zod.number(),
+    eligibleArticleCount: zod.number(),
+    qualifyingArticleCount: zod.number(),
+    opportunityCount: zod.number(),
+    fallbackTimestampCount: zod.number(),
+  }),
+  opportunities: zod
+    .array(
+      zod.object({
+        id: zod.string(),
+        revision: zod.number(),
+        windowId: zod.string(),
+        windowStart: zod.coerce.date(),
+        windowEnd: zod.coerce.date(),
+        operationalTimezone: zod.string(),
+        primaryArticleId: zod.number(),
+        primaryEvidence: zod.object({
+          articleId: zod.number(),
+          headline: zod.string(),
+          canonicalUrl: zod.string(),
+          sourceName: zod.string(),
+          sourceUrl: zod.string().nullable(),
+          author: zod.string().nullable(),
+          excerpt: zod.string().nullable(),
+          publishedAt: zod.coerce.date().nullable(),
+          scrapedAt: zod.coerce.date().nullable(),
+          effectivePublishedAt: zod.coerce.date(),
+          timestampSource: zod.enum(["publishedAt", "scrapedAt"]),
+          timestampFallback: zod.boolean(),
+          capturedAt: zod.coerce.date(),
+          contentHash: zod.string(),
+        }),
+        supportingEvidence: zod.array(
+          zod.object({
+            articleId: zod.number(),
+            headline: zod.string(),
+            canonicalUrl: zod.string(),
+            sourceName: zod.string(),
+            sourceUrl: zod.string().nullable(),
+            author: zod.string().nullable(),
+            excerpt: zod.string().nullable(),
+            publishedAt: zod.coerce.date().nullable(),
+            scrapedAt: zod.coerce.date().nullable(),
+            effectivePublishedAt: zod.coerce.date(),
+            timestampSource: zod.enum(["publishedAt", "scrapedAt"]),
+            timestampFallback: zod.boolean(),
+            capturedAt: zod.coerce.date(),
+            contentHash: zod.string(),
+          }),
+        ),
+        sourceName: zod.string(),
+        canonicalUrl: zod.string(),
+        effectivePublishedAt: zod.coerce.date(),
+        timestampSource: zod.enum(["publishedAt", "scrapedAt"]),
+        timestampFallback: zod.boolean(),
+        originalRgiRelevanceScore: zod.number(),
+        originalRgiRelevanceScale: zod.enum(["1-10"]),
+        originalRgiRelevanceField: zod.enum(["relevancyScore"]),
+        normalizedRgiRelevanceScore: zod
+          .number()
+          .min(
+            discoverStoryOpportunitiesResponseOpportunitiesItemNormalizedRgiRelevanceScoreMin,
+          )
+          .max(
+            discoverStoryOpportunitiesResponseOpportunitiesItemNormalizedRgiRelevanceScoreMax,
+          ),
+        relevanceExplanation: zod.string().nullable(),
+        relevanceComponents: zod.record(zod.string(), zod.unknown()).nullable(),
+        relevanceScoringVersion: zod.string(),
+        relevanceNormalizationVersion: zod.string(),
+        sourceAuthorityScore: zod.number(),
+        primaryTopic: zod.string(),
+        primaryTopicLabel: zod.string(),
+        normalizedTopics: zod.array(zod.string()),
+        unknownTaxonomyTerms: zod.array(zod.string()),
+        discipline: zod.string().nullable(),
+        industries: zod.array(zod.string()),
+        regions: zod.array(zod.string()),
+        entities: zod.array(zod.string()),
+        recommendedAngle: zod
+          .string()
+          .max(
+            discoverStoryOpportunitiesResponseOpportunitiesItemRecommendedAngleMax,
+          ),
+        shortlistPosition: zod.number().min(1),
+        selectionConfiguration: zod.object({
+          minimumNormalizedRelevance: zod.number(),
+          maximumOpportunities: zod.number(),
+          maximumPerSource: zod.number(),
+          maximumPerPrimaryTopic: zod.number(),
+          selectionAlgorithmVersion: zod.string(),
+        }),
+        professorMatches: zod.array(
+          zod.object({
+            professorId: zod.string(),
+            professorName: zod.string(),
+            profileRevision: zod.number(),
+            rank: zod.number().nullable(),
+            totalFitScore: zod.number(),
+            label: zod.enum(["strong", "plausible", "weak"]),
+            dimensions: zod
+              .array(
+                zod.object({
+                  dimension: zod.enum([
+                    "core_expertise",
+                    "research_and_teaching",
+                    "experience_and_industries",
+                    "topic_interests",
+                    "publications_and_themes",
+                    "regions_and_affiliations",
+                  ]),
+                  label: zod.string(),
+                  weight: zod.number(),
+                  dimensionScore: zod.number(),
+                  weightedContribution: zod.number(),
+                  matchType: zod.enum([
+                    "exact",
+                    "alias",
+                    "parent_child",
+                    "none",
+                  ]),
+                  opportunityConcept: zod.string().nullable(),
+                  opportunityLabel: zod.string().nullable(),
+                  professorField: zod.string().nullable(),
+                  professorValue: zod.string().nullable(),
+                }),
+              )
+              .min(
+                discoverStoryOpportunitiesResponseOpportunitiesItemProfessorMatchesItemDimensionsMin,
+              )
+              .max(
+                discoverStoryOpportunitiesResponseOpportunitiesItemProfessorMatchesItemDimensionsMax,
+              ),
+            profileCoverage: zod.number(),
+            coveredDimensions: zod.array(
+              zod.enum([
+                "core_expertise",
+                "research_and_teaching",
+                "experience_and_industries",
+                "topic_interests",
+                "publications_and_themes",
+                "regions_and_affiliations",
+              ]),
+            ),
+            missingDimensions: zod.array(
+              zod.enum([
+                "core_expertise",
+                "research_and_teaching",
+                "experience_and_industries",
+                "topic_interests",
+                "publications_and_themes",
+                "regions_and_affiliations",
+              ]),
+            ),
+            taxonomyVersion: zod.string(),
+            matchingAlgorithmVersion: zod.string(),
+            coverageCalculationVersion: zod.string(),
+            exclusions: zod.array(zod.string()),
+            warnings: zod.array(zod.string()),
+            rationale: zod.string(),
+          }),
+        ),
+        selectedProfessor: zod.union([
+          zod.object({
+            professorId: zod.string(),
+            professorName: zod.string(),
+            selectedProfileRevision: zod.number(),
+            selectedMatchRank: zod.number(),
+            selectedFitScore: zod.number(),
+            reason: zod.string().nullable(),
+            selectedBy: zod.string(),
+            selectedAt: zod.coerce.date(),
+          }),
+          zod.null(),
+        ]),
+        selectionHistory: zod.array(
+          zod.object({
+            id: zod.string(),
+            action: zod.enum(["selected", "changed", "cleared"]),
+            professorId: zod.string().nullable(),
+            professorName: zod.string().nullable(),
+            previousProfessorId: zod.string().nullable(),
+            selectedProfileRevision: zod.number().nullable(),
+            reason: zod.string().nullable(),
+            actorId: zod.string(),
+            occurredAt: zod.coerce.date(),
+          }),
+        ),
+        workflowState: zod.enum([
+          "shortlisted",
+          "professor_selected",
+          "closed",
+        ]),
+        createdAt: zod.coerce.date(),
+        updatedAt: zod.coerce.date(),
+        configurationVersion: zod.string(),
+        taxonomyVersion: zod.string(),
+        matchingAlgorithmVersion: zod.string(),
+      }),
+    )
+    .max(discoverStoryOpportunitiesResponseOpportunitiesMax),
+  ingestion: zod.object({
+    status: zod.enum(["completed", "partial"]),
+    message: zod.string(),
+    configuredSourceCount: zod
+      .number()
+      .min(discoverStoryOpportunitiesResponseIngestionConfiguredSourceCountMin),
+    successfulSourceCount: zod
+      .number()
+      .min(discoverStoryOpportunitiesResponseIngestionSuccessfulSourceCountMin),
+    failedSourceCount: zod
+      .number()
+      .min(discoverStoryOpportunitiesResponseIngestionFailedSourceCountMin),
+    articlesCollected: zod
+      .number()
+      .min(discoverStoryOpportunitiesResponseIngestionArticlesCollectedMin),
+    articlesSaved: zod
+      .number()
+      .min(discoverStoryOpportunitiesResponseIngestionArticlesSavedMin),
+    duplicatesSkipped: zod
+      .number()
+      .min(discoverStoryOpportunitiesResponseIngestionDuplicatesSkippedMin),
+  }),
+  professorProfileCount: zod
+    .number()
+    .min(discoverStoryOpportunitiesResponseProfessorProfileCountMin),
+  professorMatchingAvailable: zod.boolean(),
+  readsEnabled: zod.boolean(),
+  writesEnabled: zod.boolean(),
+});
+
+/**
  * @summary List the frozen shortlist for one window
  */
 export const listStoryOpportunitiesForWindowPathWindowIdRegExp = new RegExp(

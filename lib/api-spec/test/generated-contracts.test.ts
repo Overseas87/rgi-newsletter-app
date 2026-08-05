@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
+  DiscoverStoryOpportunitiesResponse,
   GetDashboardSummaryResponse,
   GetCurrentStoryOpportunityWindowResponse,
   ListArticlesResponse,
@@ -52,6 +53,7 @@ test("internal editor operations declare Firebase editor and server-only service
     "listStoryOpportunityWindows",
     "getCurrentStoryOpportunityWindow",
     "calculateStoryOpportunityWindow",
+    "discoverStoryOpportunities",
     "listStoryOpportunitiesForWindow",
     "getStoryOpportunity",
     "listStoryOpportunityProfessorMatches",
@@ -64,7 +66,7 @@ test("internal editor operations declare Firebase editor and server-only service
     assert.match(
       openapi,
       new RegExp(
-        `operationId: ${operationId}[\\s\\S]{0,260}security:\\n\\s+- FirebaseEditorAuth: \\[\\]\\n\\s+- InternalServiceKey: \\[\\]`,
+        `operationId: ${operationId}[\\s\\S]{0,600}security:\\n\\s+- FirebaseEditorAuth: \\[\\]\\n\\s+- InternalServiceKey: \\[\\]`,
       ),
     );
   }
@@ -77,7 +79,7 @@ test("internal editor operations declare Firebase editor and server-only service
 
 test("generated Story Opportunity response validators use declaration-safe reproducible annotations", () => {
   const generated = readFileSync(new URL("../../api-zod/src/generated/api.ts", import.meta.url), "utf8");
-  for (const schema of ["GetCurrentStoryOpportunityWindowResponse", "GetStoryOpportunityResponse", "SelectStoryOpportunityProfessorResponse"]) {
+  for (const schema of ["GetCurrentStoryOpportunityWindowResponse", "DiscoverStoryOpportunitiesResponse", "GetStoryOpportunityResponse", "SelectStoryOpportunityProfessorResponse"]) {
     assert.ok(generated.includes(`export const ${schema}: zod.ZodTypeAny = zod.object(`));
   }
 });
@@ -386,6 +388,28 @@ test("generated Story Opportunity contracts retain frozen scores, match evidence
   assert.equal(parsed.items[0]?.professorMatches[0]?.profileCoverage, 30);
   assert.equal(parsed.items[0]?.professorMatches[0]?.dimensions.length, 6);
   assert.equal(parsed.items[0]?.professorMatches[0]?.dimensions[0]?.professorField, "expertiseTags");
+  const discovery = DiscoverStoryOpportunitiesResponse.parse({
+    created: true,
+    window,
+    opportunities: [opportunity],
+    ingestion: {
+      status: "completed",
+      message: "Configured Sources collected.",
+      configuredSourceCount: 5,
+      successfulSourceCount: 5,
+      failedSourceCount: 0,
+      articlesCollected: 12,
+      articlesSaved: 4,
+      duplicatesSkipped: 3,
+    },
+    professorProfileCount: 1,
+    professorMatchingAvailable: true,
+    readsEnabled: true,
+    writesEnabled: true,
+  });
+  assert.equal(discovery.opportunities.length, 1);
+  assert.equal(discovery.ingestion.duplicatesSkipped, 3);
+  assert.equal(discovery.professorMatchingAvailable, true);
   assert.equal(
     GetCurrentStoryOpportunityWindowResponse.safeParse({
       window,

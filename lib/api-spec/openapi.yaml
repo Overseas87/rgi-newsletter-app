@@ -317,6 +317,47 @@ paths:
         "503":
           $ref: "#/components/responses/InternalEditorAuthUnavailable"
 
+  /opportunity-windows/discover:
+    post:
+      operationId: discoverStoryOpportunities
+      tags: [opportunities]
+      summary: Collect configured Sources and create today's ranked Story Opportunity shortlist
+      description: Reuses the canonical source adapter, article deduplication, RGI scoring, frozen-window selection, and professor matching pipeline. A suggestion never selects or approves a professor.
+      security:
+        - FirebaseEditorAuth: []
+        - InternalServiceKey: []
+      responses:
+        "200":
+          description: Existing idempotent snapshot returned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiscoverStoryOpportunitiesResponse"
+        "201":
+          description: Today's Story Opportunity shortlist created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DiscoverStoryOpportunitiesResponse"
+        "401":
+          $ref: "#/components/responses/InternalEditorUnauthorized"
+        "403":
+          $ref: "#/components/responses/InternalEditorForbidden"
+        "409":
+          description: A discovery or source-collection run is already in progress
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: Configured Sources could not be collected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          $ref: "#/components/responses/InternalEditorAuthUnavailable"
+
   /opportunity-windows/{windowId}/opportunities:
     get:
       operationId: listStoryOpportunitiesForWindow
@@ -1853,6 +1894,51 @@ components:
         readsEnabled: { type: boolean }
         writesEnabled: { type: boolean }
       required: [created, window, opportunities, readsEnabled, writesEnabled]
+
+    StoryDiscoveryIngestionSummary:
+      type: object
+      properties:
+        status: { type: string, enum: [completed, partial] }
+        message: { type: string }
+        configuredSourceCount: { type: integer, minimum: 0 }
+        successfulSourceCount: { type: integer, minimum: 0 }
+        failedSourceCount: { type: integer, minimum: 0 }
+        articlesCollected: { type: integer, minimum: 0 }
+        articlesSaved: { type: integer, minimum: 0 }
+        duplicatesSkipped: { type: integer, minimum: 0 }
+      required:
+        - status
+        - message
+        - configuredSourceCount
+        - successfulSourceCount
+        - failedSourceCount
+        - articlesCollected
+        - articlesSaved
+        - duplicatesSkipped
+
+    DiscoverStoryOpportunitiesResponse:
+      type: object
+      properties:
+        created: { type: boolean }
+        window: { $ref: "#/components/schemas/StoryOpportunityWindow" }
+        opportunities:
+          type: array
+          maxItems: 15
+          items: { $ref: "#/components/schemas/StoryOpportunity" }
+        ingestion: { $ref: "#/components/schemas/StoryDiscoveryIngestionSummary" }
+        professorProfileCount: { type: integer, minimum: 0 }
+        professorMatchingAvailable: { type: boolean }
+        readsEnabled: { type: boolean }
+        writesEnabled: { type: boolean }
+      required:
+        - created
+        - window
+        - opportunities
+        - ingestion
+        - professorProfileCount
+        - professorMatchingAvailable
+        - readsEnabled
+        - writesEnabled
 
     SelectStoryOpportunityProfessorBody:
       type: object

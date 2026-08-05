@@ -47,6 +47,7 @@ export RGI_START_SCHEDULER="false"
 export RGI_INLINE_JOBS="false"
 export RGI_PRETTY_LOGS="false"
 export FRONTEND_URL="http://127.0.0.1:21413"
+export RGI_E2E_STORY_FEED_URL="http://127.0.0.1:3913/feed.xml"
 
 # The test must prove Firebase ID-token authorization. Remove every shared-key
 # or production credential path while both SDKs are pinned to loopback hosts.
@@ -54,6 +55,9 @@ unset ADMIN_API_KEY
 unset VITE_ADMIN_API_KEY
 unset FIREBASE_SERVICE_ACCOUNT_JSON
 unset GOOGLE_APPLICATION_CREDENTIALS
+unset OPENAI_API_KEY
+unset AI_INTEGRATIONS_ANTHROPIC_API_KEY
+unset ANTHROPIC_API_KEY
 
 pnpm --filter @workspace/api-server run build
 pnpm --filter @workspace/api-server run seed:e2e:emulator

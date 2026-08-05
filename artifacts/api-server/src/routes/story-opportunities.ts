@@ -172,6 +172,30 @@ export function createStoryOpportunitiesRouter(
   });
 
   router.post(
+    "/opportunity-windows/discover",
+    requireWrites,
+    async (req, res) => {
+      try {
+        const result = await service.discoverToday();
+        res
+          .status(result.created ? 201 : 200)
+          .json({
+            ...result,
+            readsEnabled: storyOpportunityReadsEnabled(),
+            writesEnabled: true,
+          });
+      } catch (error) {
+        handleError(
+          req,
+          res,
+          error,
+          "Failed to discover today's Story Opportunities",
+        );
+      }
+    },
+  );
+
+  router.post(
     "/opportunity-windows/calculate",
     requireWrites,
     async (req, res) => {

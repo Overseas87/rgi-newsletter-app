@@ -19,6 +19,18 @@ function assertLoopbackEmulatorHost(name: string, value: string): void {
   }
 }
 
+function loopbackUrl(name: string): string {
+  const value = requiredEnvironment(name);
+  const parsed = new URL(value);
+  if (
+    parsed.protocol !== "http:" ||
+    !["127.0.0.1", "localhost"].includes(parsed.hostname)
+  ) {
+    throw new Error(`${name} must be a loopback HTTP URL, received ${value}.`);
+  }
+  return value;
+}
+
 function projectIdFromEnvironment(): string {
   const values = [
     process.env.FIREBASE_PROJECT_ID,
@@ -153,6 +165,7 @@ async function main(): Promise<void> {
   assertLoopbackEmulatorHost("FIRESTORE_EMULATOR_HOST", firestoreHost);
   assertLoopbackEmulatorHost("FIREBASE_AUTH_EMULATOR_HOST", authHost);
   const projectId = projectIdFromEnvironment();
+  const storyFeedUrl = loopbackUrl("RGI_E2E_STORY_FEED_URL");
 
   await clearEmulatorData(projectId, firestoreHost, authHost);
 
@@ -176,6 +189,20 @@ async function main(): Promise<void> {
 
     const db = getFirestore(app);
     const batch = db.batch();
+    batch.set(db.collection("sources").doc("story-discovery-fixture"), {
+      id: "story-discovery-fixture",
+      name: "RGI Story Discovery Fixture",
+      url: storyFeedUrl,
+      type: "rss",
+      tier: 1,
+      isActive: true,
+      authorName: "RGI Emulator Fixture",
+      authorType: "Institutional",
+      authorityLevel: 9,
+      description: "Loopback-only source-adapter fixture.",
+      weight: 1.5,
+      createdAt: Timestamp.fromDate(new Date("2026-07-19T12:00:00.000Z")),
+    });
     const articles = [
       article({
         id: 9101,
@@ -221,6 +248,11 @@ async function main(): Promise<void> {
     for (const item of articles) {
       batch.set(db.collection("articles").doc(String(item.id)), item);
     }
+    batch.set(
+      db.collection("_meta").doc("counters"),
+      { articles: Math.max(...articles.map((item) => item.id)) },
+      { merge: true },
+    );
 
     const profiles = [
       professorProfile({
@@ -249,7 +281,7 @@ async function main(): Promise<void> {
     await batch.commit();
 
     process.stdout.write(
-      `Seeded ${articles.length} articles, ${profiles.length} professor profiles, and 2 Auth users in ${projectId}.\n`,
+      `Seeded 1 Source, ${articles.length} articles, ${profiles.length} professor profiles, and 2 Auth users in ${projectId}.\n`,
     );
   } finally {
     await deleteApp(app);
